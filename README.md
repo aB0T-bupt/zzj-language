@@ -11,9 +11,15 @@ python zzj.py run examples/feature_tour.zzj
 python zzj.py ast examples/feature_tour.zzj
 python zzj.py repl
 python tests/run_all.py
+python benchmarks/run_benchmark.py
+python app/run_demo.py
 ```
 
-## 计划交付物
+## 当前状态
+
+阶段 A-E 已完成：语言规格已冻结，解释器可执行全部要求功能，24 项黑盒测试通过，性能测试可重复运行，开发指南与 Agent skill 已验证，Task Desk 应用包含 385 行有效 ZZJ 代码。阶段 F（系统介绍 PPT 与答辩演练）尚未开始。
+
+## 已完成交付物
 
 - ZZJ 语言语法规则文档
 - 可执行 ZZJ 程序的解释器
@@ -21,7 +27,8 @@ python tests/run_all.py
 - 与等价 Python 程序对比的性能测试及报告
 - 面向开发者和编程 Agent 的开发指南
 - 使用 ZZJ 语言实现的不少于 200 行的完整应用
-- 开发过程记录与系统介绍 PPT
+- 开发过程记录
+- 系统介绍 PPT（阶段 F 待完成）
 
 ## 预定目录
 
