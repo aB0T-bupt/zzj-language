@@ -1,0 +1,16 @@
+fun fact(n) {
+    if n <= 1 { return 1 }
+    return n * fact(n - 1)
+}
+fun counter(start) {
+    let value = start
+    fun next(step) {
+        value = value + step
+        return value
+    }
+    return next
+}
+say(fact(6))
+let next = counter(10)
+say(next(2))
+say(next(3))

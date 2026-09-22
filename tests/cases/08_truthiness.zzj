@@ -1,0 +1,6 @@
+if 0 { say("0 is truthy") } else { say("wrong") }
+let side = 0
+false and (side = 1)
+true or (side = 2)
+if side == 0 { say("safe") }
+say(null)

@@ -1,0 +1,7 @@
+let values = [1, 2, [3, 4]]
+values[1] = 20
+say(values)
+say(push(values, 99))
+say(pop(values))
+remove(values, 2)
+say(values)

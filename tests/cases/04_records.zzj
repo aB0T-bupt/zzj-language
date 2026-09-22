@@ -1,0 +1,9 @@
+let student = @{name: "Alice", score: 95, meta: @{active: true}}
+say(student.name)
+student.score = student.score + 1
+say(student.score)
+student.extra = "new"
+say(len(student))
+remove([student.extra], 0)
+let compact = @{name: student.name, score: student.score, meta: student.meta}
+say(compact)
