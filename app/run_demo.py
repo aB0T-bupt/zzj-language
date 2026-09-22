@@ -1,0 +1,72 @@
+"""Run a deterministic Task Desk demonstration and verify key behavior."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+APP = Path(__file__).resolve().parent
+REQUIRED_OUTPUT = [
+    "ZZJ Task Desk",
+    "Input cannot be empty. Please try again.",
+    "Priority must be 1, 2, or 3.",
+    "Created task #4.",
+    "Completed task #4.",
+    "Total  : 4",
+    "Done   : 2",
+    "Tasks with status DONE",
+    "Priority updated.",
+    "Task #4",
+    "Priority    : HIGH",
+    "Goodbye from ZZJ Task Desk.",
+]
+
+
+def effective_line_count(path: Path) -> int:
+    count = 0
+    for line in path.read_text(encoding="utf-8").splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("//"):
+            count += 1
+    return count
+
+
+def main() -> int:
+    source = APP / "main.zzj"
+    demo_input = (APP / "demo-input.txt").read_text(encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(ROOT / "zzj.py"), "run", str(source)],
+        input=demo_input,
+        text=True,
+        capture_output=True,
+        encoding="utf-8",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        cwd=ROOT,
+        timeout=30,
+        check=False,
+    )
+    if result.returncode != 0:
+        print(result.stdout)
+        print(result.stderr, file=sys.stderr)
+        return result.returncode
+    missing = [text for text in REQUIRED_OUTPUT if text not in result.stdout]
+    if missing:
+        print("demo output missed expected text:", file=sys.stderr)
+        for text in missing:
+            print(f"- {text}", file=sys.stderr)
+        return 1
+    lines = effective_line_count(source)
+    if lines < 200:
+        print(f"effective ZZJ lines below requirement: {lines}", file=sys.stderr)
+        return 1
+    print(result.stdout)
+    print(f"demo verification passed; effective ZZJ lines={lines}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
