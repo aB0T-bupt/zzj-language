@@ -12,6 +12,12 @@ build/
 dist/
 *.egg-info/
 
+# Presentation build workspace (keep the reproducible deck source only)
+!presentation/build/
+presentation/build/*
+!presentation/build/build_deck.mjs
+.chart-data-*/
+
 # Benchmark and test artifacts
 .coverage
 htmlcov/
