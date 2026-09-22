@@ -1,0 +1,22 @@
+fun is_prime(value) {
+    if value < 2 { return false }
+    let divisor = 2
+    while divisor * divisor <= value {
+        if value % divisor == 0 { return false }
+        divisor = divisor + 1
+    }
+    return true
+}
+
+let limit = 1200
+let current = 2
+let count = 0
+let checksum = 0
+while current <= limit {
+    if is_prime(current) {
+        count = count + 1
+        checksum = checksum + current
+    }
+    current = current + 1
+}
+say(str(count) + ":" + str(checksum))
