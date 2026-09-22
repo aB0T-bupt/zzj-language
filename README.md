@@ -2,10 +2,16 @@
 
 ZZJ Language 是“程序设计实践”课程大作业项目，目标是设计并实现一门解释型通用脚本语言及其配套工具。
 
-当前仓库处于初始化阶段。原始作业要求与详细处理方案保存在仓库上一级目录：
+原始作业要求和实施方案已纳入 `requirements/`，确保设计依据随 Git 历史保存。
 
-- `../大作业V2.pdf`
-- `../处理方案.md`
+## 快速开始
+
+```powershell
+python zzj.py run examples/feature_tour.zzj
+python zzj.py ast examples/feature_tour.zzj
+python zzj.py repl
+python tests/run_all.py
+```
 
 ## 计划交付物
 
@@ -37,4 +43,4 @@ presentation/  系统介绍 PPT
 - 每项功能通过独立、小粒度提交进入仓库。
 - 提交前运行对应测试，不在文档中填写未经实际运行的结果。
 
-更完整的设计与验收清单见上一级目录的 `处理方案.md`。
+语言定义以 `docs/语法规则.md` 为准；开发顺序与验收清单见 `requirements/处理方案.md`。
