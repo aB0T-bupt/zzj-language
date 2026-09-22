@@ -1,0 +1,88 @@
+# 面向编程 Agent 的 ZZJ 开发指南
+
+## 任务目标
+
+当用户要求编写或修改 ZZJ 程序时，生成可由本仓库参考解释器实际执行的 `.zzj` 文件。不要把 ZZJ 当作 JavaScript、Python 或 C 的别名，也不要使用规格中不存在的语法来补全意图。
+
+## 工作流程
+
+1. 阅读 `docs/语法规则.md`；若只需快速编程，也可加载 `agent-guide/zzj-language/SKILL.md` 及其语言参考。
+2. 先确定输入、输出、数据结构和异常输入行为，再写代码。
+3. 使用数组保存集合，使用 `@{...}` 保存记录，将重复逻辑拆为函数。
+4. 生成后必须执行 `python zzj.py run <file>`，不能只凭目测声称可运行。
+5. 修改解释器或语言特性后，必须执行 `python tests/run_all.py`。
+6. 报告实际命令、退出码与关键输出；不得编造测试或性能数据。
+
+## 受支持的核心语法
+
+```text
+let value = 1
+let items = [1, 2]
+let record = @{name: "demo", active: true}
+
+fun add(a, b) { return a + b }
+
+if value > 0 {
+    say("positive")
+} else {
+    say("other")
+}
+
+while value < 10 {
+    value = value + 1
+}
+```
+
+支持变量/索引/字段赋值、`if/else if/else`、`while`、`break`、`continue`、递归和闭包。没有 `for`、类、异常处理、模块导入、浮点数、字典下标、字符串切片或用户自定义运算符。
+
+## 生成代码时的硬约束
+
+- 结构字面量必须以 `@{` 开头。
+- 字符串只用双引号；换行和引号必须转义。
+- 字符串与非字符串拼接前调用 `str()`。
+- 数组索引必须是从零开始且位于范围内的整数。
+- `return` 始终带值；无业务返回值时使用 `return null`。
+- 不要使用宿主语言函数名；只使用 `say`、`ask`、`len`、`push`、`pop`、`remove`、`str`、`int`、`type`、`clock`。
+- 交互程序应优先比较原始输入字符串，以免无法捕获 `int()` 转换错误。
+- `0` 和 `""` 均为真，判空应显式使用 `len(text) == 0`。
+
+## 可复制模式
+
+安全查找结构数组：
+
+```text
+fun find_by_id(items, id_text) {
+    let index = 0
+    while index < len(items) {
+        if str(items[index].id) == id_text { return index }
+        index = index + 1
+    }
+    return -1
+}
+```
+
+验证非空输入：
+
+```text
+fun read_nonempty(prompt) {
+    let value = ask(prompt)
+    while len(value) == 0 {
+        say("Input cannot be empty.")
+        value = ask(prompt)
+    }
+    return value
+}
+```
+
+遍历数组时删除元素后不要立即递增索引，否则会跳过移动过来的元素。通过 `remove(array, index)` 删除；它返回被删除的值。
+
+## 验证清单
+
+- [ ] 文件编码为 UTF-8，扩展名为 `.zzj`。
+- [ ] 只使用已定义语法和内置函数。
+- [ ] 所有路径至少实际运行一次。
+- [ ] 错误输入不会导致不必要的越界或类型错误。
+- [ ] 修改语言实现后 24 项黑盒测试全部通过。
+- [ ] 输出中没有 Python traceback。
+
+本指南的可加载 skill 版本位于 `agent-guide/zzj-language/`。
