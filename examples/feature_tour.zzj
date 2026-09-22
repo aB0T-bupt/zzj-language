@@ -1,0 +1,60 @@
+// ZZJ 0.1 feature tour
+say("== ZZJ feature tour ==")
+
+let answer = 6 * 7
+let greeting = "hello" + " ZZJ"
+say("integer: " + str(answer))
+say("string: " + greeting)
+say("logic: " + str(answer == 42 and not false))
+
+let numbers = [3, 5, 8]
+push(numbers, 13)
+numbers[0] = numbers[0] + 1
+say("array: " + str(numbers))
+
+let student = @{
+    name: "Alice",
+    score: 95,
+    tags: ["parser", "runtime"]
+}
+student.score = student.score + 1
+say("record: " + student.name + " " + str(student.score))
+
+if student.score >= 90 {
+    say("branch: excellent")
+} else {
+    say("branch: keep going")
+}
+
+let sum = 0
+let index = 0
+while index < len(numbers) {
+    if index == 1 {
+        index = index + 1
+        continue
+    }
+    sum = sum + numbers[index]
+    if sum > 20 { break }
+    index = index + 1
+}
+say("loop sum: " + str(sum))
+
+fun factorial(n) {
+    if n <= 1 { return 1 }
+    return n * factorial(n - 1)
+}
+
+fun make_counter(start) {
+    let value = start
+    fun next(step) {
+        value = value + step
+        return value
+    }
+    return next
+}
+
+let counter = make_counter(10)
+say("factorial: " + str(factorial(6)))
+say("closure: " + str(counter(2)))
+say("closure: " + str(counter(3)))
+say("types: " + type(numbers) + ", " + type(student))

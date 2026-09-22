@@ -1,0 +1,2 @@
+let name = ask("Your name: ")
+say("Hello, " + name + "!")

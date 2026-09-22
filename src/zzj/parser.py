@@ -42,11 +42,14 @@ class Parser:
         self._consume(TokenType.RIGHT_PAREN, "expected ')' after parameters")
         brace = self._consume(TokenType.LEFT_BRACE, "expected '{' before function body")
         previous_depth = self.function_depth
+        previous_loop_depth = self.loop_depth
         self.function_depth += 1
+        self.loop_depth = 0
         try:
             body = self._block_contents()
         finally:
             self.function_depth = previous_depth
+            self.loop_depth = previous_loop_depth
         return ast.FunctionStmt(name, parameters, body)
 
     def _let_declaration(self) -> ast.LetStmt:
