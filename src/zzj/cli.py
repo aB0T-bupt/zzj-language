@@ -37,7 +37,14 @@ def run_source(
     runtime.source_name = source_name
     runtime.environment.source_name = source_name
     runtime.globals.source_name = source_name
-    return runtime.interpret(program)
+    entry = Path(source_name).resolve() if not source_name.startswith("<") else None
+    if entry is not None:
+        runtime.modules.loading.append(entry)
+    try:
+        return runtime.interpret(program)
+    finally:
+        if entry is not None:
+            runtime.modules.loading.pop()
 
 
 def run_file(path: Path, diagnostic_format: str = "text", data_dir: Path | None = None) -> int:

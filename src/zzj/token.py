@@ -39,6 +39,9 @@ class TokenType(Enum):
     INTEGER = auto()
     STRING = auto()
 
+    IMPORT = auto()
+    AS = auto()
+    EXPORT = auto()
     LET = auto()
     FUN = auto()
     IF = auto()
@@ -58,6 +61,9 @@ class TokenType(Enum):
 
 
 KEYWORDS = {
+    "import": TokenType.IMPORT,
+    "as": TokenType.AS,
+    "export": TokenType.EXPORT,
     "let": TokenType.LET,
     "fun": TokenType.FUN,
     "if": TokenType.IF,

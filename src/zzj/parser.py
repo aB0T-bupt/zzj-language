@@ -12,6 +12,7 @@ class Parser:
         self.tokens = tokens
         self.source_name = source_name
         self.current = 0
+        self.block_depth = 0
         self.loop_depth = 0
         self.function_depth = 0
 
@@ -22,6 +23,21 @@ class Parser:
         return ast.Program(statements)
 
     def _declaration(self) -> ast.Stmt:
+        if self._match(TokenType.IMPORT, TokenType.EXPORT):
+            keyword = self._previous()
+            if self.block_depth:
+                self._error(keyword, "import/export is only allowed at file top level")
+            if keyword.type is TokenType.IMPORT:
+                path = self._consume(TokenType.STRING, "expected module path string")
+                self._consume(TokenType.AS, "expected 'as' after module path")
+                alias = self._consume(TokenType.IDENTIFIER, "expected module alias")
+                self._match(TokenType.SEMICOLON)
+                return ast.ImportStmt(path, alias)
+            if self._match(TokenType.FUN):
+                return ast.ExportDecl(self._function_declaration())
+            if self._match(TokenType.LET):
+                return ast.ExportDecl(self._let_declaration())
+            self._error(self._peek(), "export expects fun or let declaration")
         if self._match(TokenType.FUN):
             return self._function_declaration()
         if self._match(TokenType.LET):
@@ -114,6 +130,13 @@ class Parser:
         return ast.WhileStmt(keyword, condition, body)
 
     def _block_contents(self) -> list[ast.Stmt]:
+        self.block_depth += 1
+        try:
+            return self._nested_block_contents()
+        finally:
+            self.block_depth -= 1
+
+    def _nested_block_contents(self) -> list[ast.Stmt]:
         statements: list[ast.Stmt] = []
         while not self._check(TokenType.RIGHT_BRACE) and not self._at_end():
             statements.append(self._declaration())

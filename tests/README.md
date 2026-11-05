@@ -9,3 +9,12 @@ python tests/run_all.py
 ```
 
 全部通过时退出码为 `0`；任一失败时打印差异并返回 `1`。
+
+
+扩展专项回归：
+
+- python tests/test_diagnostics.py
+- python tests/test_storage.py
+- python tests/test_modules.py
+
+存储和模块测试使用隔离临时目录；应用演示同样隔离实际用户数据。

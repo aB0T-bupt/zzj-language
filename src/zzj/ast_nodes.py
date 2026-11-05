@@ -144,3 +144,14 @@ class ContinueStmt(Stmt):
 @dataclass(slots=True)
 class Program:
     statements: list[Stmt]
+
+
+@dataclass(slots=True)
+class ImportStmt(Stmt):
+    path: Token
+    alias: Token
+
+
+@dataclass(slots=True)
+class ExportDecl(Stmt):
+    declaration: LetStmt | FunctionStmt

@@ -62,7 +62,7 @@ def main() -> int:
         for text in missing:
             print(f"- {text}", file=sys.stderr)
         return 1
-    lines = effective_line_count(source)
+    lines = sum(effective_line_count(path) for path in APP.rglob("*.zzj"))
     if lines < 200:
         print(f"effective ZZJ lines below requirement: {lines}", file=sys.stderr)
         return 1

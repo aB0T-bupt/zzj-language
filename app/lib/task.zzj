@@ -1,0 +1,35 @@
+export fun make_task(id, title, description, priority, done) {
+    return @{
+        id: id,
+        title: title,
+        description: description,
+        priority: priority,
+        done: done
+    }
+}
+
+export fun seed_tasks() {
+    let tasks = []
+    push(tasks, make_task(
+        1,
+        "Read the ZZJ specification",
+        "Review values, expressions, statements, and built-ins.",
+        "1",
+        true
+    ))
+    push(tasks, make_task(
+        2,
+        "Run the black-box tests",
+        "Execute all conformance cases before changing the interpreter.",
+        "1",
+        false
+    ))
+    push(tasks, make_task(
+        3,
+        "Practice the live demo",
+        "Prepare the feature tour and Task Desk workflow for acceptance.",
+        "2",
+        false
+    ))
+    return tasks
+}

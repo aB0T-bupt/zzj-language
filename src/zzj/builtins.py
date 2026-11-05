@@ -81,6 +81,9 @@ def _int(interpreter: Any, token: Token, arguments: list[Any]) -> int:
 
 def _type(interpreter: Any, token: Token, arguments: list[Any]) -> str:
     value = arguments[0]
+    from .module_loader import ModuleValue
+    if isinstance(value, ModuleValue):
+        return "module"
     if value is None:
         return "null"
     if type(value) is bool:

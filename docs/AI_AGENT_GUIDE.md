@@ -127,3 +127,32 @@ Task Desk 默认将修改保存到 app/tasks.json，启动时校验版本、字�
 
 验证：`python tests/test_storage.py`（8 项），`python app/run_demo.py` 使用隔离临时目录，
 不修改真实任务数据；当前应用为 464 行有效 ZZJ 代码。
+
+
+## 模块系统（2026-11-05）
+
+```text
+// lib/math.zzj
+export fun add(a, b) { return a + b }
+export let version = 1
+
+// main.zzj
+import "./lib/math.zzj" as math
+say(math.add(2, 3))
+```
+
+语法：`import STRING as IDENTIFIER`，`export fun ...`，`export let ...`。
+import/export 只允许在文件顶层；只加载 .zzj 源文件。
+导入路径相对发出导入的文件，REPL 相对会话启动目录；与数据目录参数无关。
+每个模块有独立环境，只继承标准内置函数，不能读取入口文件的变量。
+模块以 `type(value) == "module"` 识别；成员仅能访问显式导出的名字，
+读取实时绑定，禁止外部重绑定，导出的数组/结构仍可按引用修改。
+规范化绝对路径作为缓存键，同一会话只初始化一次；重启进程清空缓存。
+循环导入明确拒绝并显示依赖链；失败的模块不进入缓存，可在修正后重试。
+加载失败时已经产生的输出/文件副作用不会回滚，已成功加载的其他依赖保留缓存。
+`ast` 仅解析当前文件，不执行或加载依赖。import/as/export 成为保留字。
+
+Task Desk 入口为 app/main.zzj，app/lib/task.zzj 管理任务模型，
+storage.zzj 管理校验与保存，ui.zzj 管理交互流程；总有效 ZZJ 行数为 468。
+数据默认仍位于 app/tasks.json，模块位置不改变入口数据目录。
+专项验证：`python tests/test_modules.py`（8 项）。

@@ -10,6 +10,7 @@ from .builtins import standard_builtins
 from .environment import Environment
 from .errors import RuntimeZZJError
 from .token import Token, TokenType
+from .module_loader import ModuleLoader, ModuleValue
 from .values import (
     BreakSignal,
     ContinueSignal,
@@ -34,6 +35,11 @@ class Interpreter:
         self.globals = Environment(source_name)
         for name, function in standard_builtins().items():
             self.globals.define_builtin(name, function)
+        self.builtin_environment = Environment("<builtins>")
+        self.builtin_environment.values.update(self.globals.values)
+        self.session_directory = Path.cwd()
+        self.modules = ModuleLoader()
+        self.exports: set[str] = set()
         self.environment = self.globals
 
     def interpret(self, program: ast.Program) -> Any:
@@ -43,6 +49,14 @@ class Interpreter:
         return result
 
     def execute(self, statement: ast.Stmt) -> Any:
+        if isinstance(statement, ast.ImportStmt):
+            module = self.modules.load(self, statement.path)
+            self.environment.define(statement.alias, module)
+            return None
+        if isinstance(statement, ast.ExportDecl):
+            self.execute(statement.declaration)
+            self.exports.add(statement.declaration.name.lexeme)
+            return None
         if isinstance(statement, ast.ExpressionStmt):
             return self.evaluate(statement.expression)
         if isinstance(statement, ast.LetStmt):
@@ -139,6 +153,8 @@ class Interpreter:
             return self._get_index(expression.bracket, target, index)
         if isinstance(expression, ast.Get):
             target = self.evaluate(expression.target)
+            if isinstance(target, ModuleValue):
+                return target.get(expression.name)
             if not isinstance(target, dict):
                 self._error(expression.name, "field access expects a record")
             if expression.name.lexeme not in target:
@@ -158,6 +174,8 @@ class Interpreter:
                 self._set_index(target.bracket, collection, index, value)
             elif isinstance(target, ast.Get):
                 record = self.evaluate(target.target)
+                if isinstance(record, ModuleValue):
+                    self._error(target.name, "module exports cannot be reassigned")
                 if not isinstance(record, dict):
                     self._error(target.name, "field assignment expects a record")
                 record[target.name.lexeme] = value

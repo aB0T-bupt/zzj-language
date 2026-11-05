@@ -1,0 +1,68 @@
+import "./task.zzj" as task_model
+
+fun valid_state(state) {
+    if type(state) != "record" { return false }
+    if not has_field(state, "version") or not has_field(state, "next_id") or not has_field(state, "tasks") { return false }
+    if type(state.version) != "int" or state.version != 1 { return false }
+    if type(state.next_id) != "int" or state.next_id < 1 { return false }
+    if type(state.tasks) != "array" { return false }
+    let i = 0
+    while i < len(state.tasks) {
+        let task = state.tasks[i]
+        if type(task) != "record" { return false }
+        if not has_field(task, "id") or not has_field(task, "title") or not has_field(task, "description") or not has_field(task, "priority") or not has_field(task, "done") { return false }
+        if type(task.id) != "int" or task.id < 1 or task.id >= state.next_id { return false }
+        if type(task.title) != "string" or len(task.title) == 0 { return false }
+        if type(task.description) != "string" or len(task.description) == 0 { return false }
+        if type(task.done) != "bool" { return false }
+        if task.priority != "1" and task.priority != "2" and task.priority != "3" { return false }
+        let j = 0
+        while j < i {
+            if state.tasks[j].id == task.id { return false }
+            j = j + 1
+        }
+        i = i + 1
+    }
+    return true
+}
+
+fun fresh_state() {
+    return @{version: 1, next_id: 4, tasks: task_model.seed_tasks()}
+}
+
+export fun load_state() {
+    let loaded = read_text("tasks.json")
+    if not loaded.ok and loaded.code == "NOT_FOUND" { return fresh_state() }
+    if loaded.ok {
+        let parsed = json_parse(loaded.value)
+        if parsed.ok and valid_state(parsed.value) {
+            say("Loaded saved tasks.")
+            return parsed.value
+        }
+        say("Saved data is invalid. Original file has not been changed.")
+        let answer = ask("Type RESET to back up and rebuild, or anything else to exit: ")
+        if answer == "RESET" {
+            let backup = write_text("tasks.backup." + str(clock()) + ".json", loaded.value)
+            if backup.ok { return fresh_state() }
+            say("Backup failed: " + backup.error)
+        }
+    } else {
+        say("Cannot load saved tasks: " + loaded.error)
+    }
+    return null
+}
+
+export fun save_state(state) {
+    let encoded = json_stringify(state)
+    if not encoded.ok {
+        say("Unsaved changes: " + encoded.error)
+        return false
+    }
+    let saved = write_text("tasks.json", encoded.value)
+    if not saved.ok {
+        say("Unsaved changes: " + saved.error)
+        return false
+    }
+    say("Tasks saved.")
+    return true
+}
