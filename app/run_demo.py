@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -38,8 +39,9 @@ def effective_line_count(path: Path) -> int:
 def main() -> int:
     source = APP / "main.zzj"
     demo_input = (APP / "demo-input.txt").read_text(encoding="utf-8")
+    sandbox = tempfile.TemporaryDirectory(dir=ROOT)
     result = subprocess.run(
-        [sys.executable, str(ROOT / "zzj.py"), "run", str(source)],
+        [sys.executable, str(ROOT / "zzj.py"), "run", str(source), "--data-dir", sandbox.name],
         input=demo_input,
         text=True,
         capture_output=True,
@@ -49,6 +51,7 @@ def main() -> int:
         timeout=30,
         check=False,
     )
+    sandbox.cleanup()
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr, file=sys.stderr)

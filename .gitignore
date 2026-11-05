@@ -34,3 +34,6 @@ Thumbs.db
 *.tmp
 *.log
 ~$*
+
+app/tasks.json
+app/tasks.backup.*.json

@@ -40,14 +40,17 @@ def run_source(
     return runtime.interpret(program)
 
 
-def run_file(path: Path, diagnostic_format: str = "text") -> int:
+def run_file(path: Path, diagnostic_format: str = "text", data_dir: Path | None = None) -> int:
     try:
         source_text = path.read_text(encoding="utf-8")
     except OSError as error:
         print(f"zzj: cannot read {path}: {error}", file=sys.stderr)
         return 2
     try:
-        run_source(source_text, str(path))
+        runtime = Interpreter(str(path))
+        if data_dir is not None:
+            runtime.data_root = data_dir.resolve()
+        run_source(source_text, str(path), runtime)
         return 0
     except ZZJError as error:
         print(render_diagnostic(error, diagnostic_format), file=sys.stderr)
@@ -94,6 +97,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
     run_parser = subparsers.add_parser("run", help="run a ZZJ source file")
     run_parser.add_argument("file", type=Path)
+    run_parser.add_argument("--data-dir", type=Path)
     ast_parser = subparsers.add_parser("ast", help="print a source file's AST")
     ast_parser.add_argument("file", type=Path)
     repl_parser = subparsers.add_parser("repl", help="start an interactive prompt")
@@ -105,7 +109,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     if arguments.command == "run":
-        return run_file(arguments.file, arguments.diagnostic_format)
+        return run_file(arguments.file, arguments.diagnostic_format, arguments.data_dir)
     if arguments.command == "ast":
         return print_ast(arguments.file, arguments.diagnostic_format)
     return repl(arguments.diagnostic_format)

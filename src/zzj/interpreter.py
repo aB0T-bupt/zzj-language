@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Callable
+from pathlib import Path
 
 from . import ast_nodes as ast
 from .builtins import standard_builtins
@@ -26,6 +27,7 @@ class Interpreter:
         input_fn: Callable[[str], str] = input,
         output_fn: Callable[[str], None] = print,
     ) -> None:
+        self.data_root = Path(source_name).resolve().parent if not source_name.startswith("<") else Path.cwd()
         self.source_name = source_name
         self.input_fn = input_fn
         self.output_fn = output_fn
