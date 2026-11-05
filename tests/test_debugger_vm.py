@@ -113,6 +113,7 @@ class VMTests(unittest.TestCase):
             'let a=[0] fun index() {say("index") return 0} fun val(){say("value") return 3} a[index()]=val() a',
             'fun maker(){let n=0 fun inc(){n=n+1 return n} return inc} let f=maker() [f(),f()]',
             'fun f(){return 1/0} f()',
+            'fun effect(){say(99) return 2} let r=@{x:1,x:effect()}',
         ]
         for text in programs:
             with self.subTest(text=text): self.compare(text)

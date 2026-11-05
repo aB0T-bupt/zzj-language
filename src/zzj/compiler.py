@@ -131,6 +131,7 @@ class Compiler:
         elif isinstance(node, a.RecordLiteral):
             self.emit('RECORD', token=t)
             for key, value in node.fields:
+                self.emit("CHECK_FIELD", key, key)
                 self.expression(value)
                 self.emit('FIELD', key, key)
         elif isinstance(node, a.Call):

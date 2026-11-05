@@ -40,7 +40,7 @@ def verify(code):
     effects = {'CONST': (0,1), 'LOAD': (0,1), 'FUNCTION': (0,1),
                'POP': (1,-1), 'DUP': (1,1), 'DECLARE': (1,-1), 'STORE': (1,0),
                'UNARY': (1,0), 'BINARY': (2,-1), 'RECORD': (0,1),
-               'FIELD': (2,-1), 'INDEX': (2,-1), 'GET': (1,0),
+               'CHECK_FIELD': (1,0), 'FIELD': (2,-1), 'INDEX': (2,-1), 'GET': (1,0),
                'SET_INDEX': (3,-2), 'SET_FIELD': (2,-1), 'IMPORT': (0,0),
                'EXPORT': (0,0), 'ENTER': (0,0), 'EXIT': (0,0), 'JUMP': (0,0),
                'JFALSE': (1,-1), 'JTRUE': (1,-1), 'LOOP_RESULT': (2,-1)}
@@ -59,6 +59,8 @@ def verify(code):
         if op == 'CONST' and (type(arg) is not int or not 0 <= arg < len(code.constants)):
             raise ValueError('invalid constant index')
         if op == 'FUNCTION': verify(arg)
+        if op == 'HALT' and (scopes or loops):
+            raise ValueError('unbalanced scope or loop at halt')
         if op in ('HALT','RETURN'):
             if height < 1 or op == 'HALT' and height != 1:
                 raise ValueError('invalid return stack height')

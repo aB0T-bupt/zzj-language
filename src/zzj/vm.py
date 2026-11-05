@@ -98,6 +98,9 @@ class VirtualMachine(Interpreter):
                     if arg: del stack[-arg:]
                     stack.append(items)
                 elif op == 'RECORD': stack.append({})
+                elif op == 'CHECK_FIELD':
+                    key = arg.literal if arg.type is TokenType.STRING else arg.lexeme
+                    if key in stack[-1]: self._error(arg, f"duplicate record field '{key}'")
                 elif op == 'FIELD':
                     value = stack.pop()
                     key = arg.literal if arg.type is TokenType.STRING else arg.lexeme
