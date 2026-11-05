@@ -12,6 +12,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 APP = Path(__file__).resolve().parent
 REQUIRED_OUTPUT = [
+    "Search matched: 1",
+    "Search matched: 0",
+    "Search keyword cannot be empty.",
     "ZZJ Task Desk",
     "Input cannot be empty. Please try again.",
     "Priority must be 1, 2, or 3.",

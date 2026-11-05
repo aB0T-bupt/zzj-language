@@ -91,10 +91,8 @@ fun list_all(tasks) {
         divider()
         return null
     }
-    let index = 0
-    while index < len(tasks) {
-        print_task(tasks[index])
-        index = index + 1
+    for task in tasks {
+        print_task(task)
     }
     divider()
     return null
@@ -103,14 +101,12 @@ fun list_all(tasks) {
 fun list_by_status(tasks, desired_done) {
     divider()
     say("Tasks with status " + status_name(desired_done))
-    let index = 0
     let matched = 0
-    while index < len(tasks) {
-        if tasks[index].done == desired_done {
-            print_task(tasks[index])
+    for task in tasks {
+        if task.done == desired_done {
+            print_task(task)
             matched = matched + 1
         }
-        index = index + 1
     }
     if matched == 0 { say("No matching tasks.") }
     say("Matched: " + str(matched))
@@ -121,14 +117,12 @@ fun list_by_status(tasks, desired_done) {
 fun list_by_priority(tasks, desired_priority) {
     divider()
     say("Tasks with priority " + priority_name(desired_priority))
-    let index = 0
     let matched = 0
-    while index < len(tasks) {
-        if tasks[index].priority == desired_priority {
-            print_task(tasks[index])
+    for task in tasks {
+        if task.priority == desired_priority {
+            print_task(task)
             matched = matched + 1
         }
-        index = index + 1
     }
     if matched == 0 { say("No matching tasks.") }
     say("Matched: " + str(matched))
@@ -279,21 +273,17 @@ fun filter_priority(tasks) {
 }
 
 fun count_done(tasks, desired_done) {
-    let index = 0
     let count = 0
-    while index < len(tasks) {
-        if tasks[index].done == desired_done { count = count + 1 }
-        index = index + 1
+    for task in tasks {
+        if task.done == desired_done { count = count + 1 }
     }
     return count
 }
 
 fun count_priority(tasks, desired_priority) {
-    let index = 0
     let count = 0
-    while index < len(tasks) {
-        if tasks[index].priority == desired_priority { count = count + 1 }
-        index = index + 1
+    for task in tasks {
+        if task.priority == desired_priority { count = count + 1 }
     }
     return count
 }
@@ -323,6 +313,23 @@ fun show_help() {
     return null
 }
 
+fun search_titles(tasks) {
+    let query = lower(trim(ask("Title keyword: ")))
+    if len(query) == 0 {
+        say("Search keyword cannot be empty.")
+        return null
+    }
+    let matched = 0
+    for task in tasks {
+        if contains(lower(task.title), query) {
+            print_task(task)
+            matched = matched + 1
+        }
+    }
+    say("Search matched: " + str(matched))
+    return null
+}
+
 fun show_menu() {
     say("")
     say("1. List all tasks")
@@ -336,6 +343,7 @@ fun show_menu() {
     say("9. View task details")
     say("10. Show statistics")
     say("11. Help")
+    say("12. Search titles")
     say("0. Exit")
     return null
 }
@@ -375,6 +383,8 @@ export fun run_task_desk() {
             show_statistics(tasks)
         } else if choice == "11" {
             show_help()
+        } else if choice == "12" {
+            search_titles(tasks)
         } else if choice == "0" {
             state.next_id = next_id
             if dirty {

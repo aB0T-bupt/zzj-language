@@ -73,6 +73,21 @@ class Interpreter:
             if statement.else_branch is not None:
                 return self.execute(statement.else_branch)
             return None
+        if isinstance(statement, ast.ForStmt):
+            iterable = self.evaluate(statement.iterable)
+            if not isinstance(iterable, (list, str)):
+                self._error(statement.keyword, "for-in expects an array or string")
+            # Snapshot membership, retaining shared references to element objects.
+            for value in list(iterable):
+                iteration = Environment(self.source_name, self.environment)
+                iteration.define(statement.name, value)
+                try:
+                    self.execute_block(statement.body.statements, iteration)
+                except ContinueSignal:
+                    continue
+                except BreakSignal:
+                    break
+            return None
         if isinstance(statement, ast.WhileStmt):
             result = None
             while self.is_truthy(self.evaluate(statement.condition)):

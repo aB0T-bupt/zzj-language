@@ -7,6 +7,7 @@ from typing import Any
 
 from .errors import RuntimeZZJError
 from .io_builtins import io_builtins
+from .sequence_builtins import sequence_builtins
 from .token import Token
 from .values import NativeFunction
 
@@ -108,6 +109,7 @@ def _clock(interpreter: Any, token: Token, arguments: list[Any]) -> int:
 def standard_builtins() -> dict[str, NativeFunction]:
     return {
         **io_builtins(),
+        **sequence_builtins(),
         "say": NativeFunction("say", 1, 1, _say),
         "ask": NativeFunction("ask", 1, 1, _ask),
         "len": NativeFunction("len", 1, 1, _len),

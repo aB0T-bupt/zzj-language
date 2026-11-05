@@ -78,6 +78,8 @@ class Parser:
     def _statement(self) -> ast.Stmt:
         if self._match(TokenType.IF):
             return self._if_statement(self._previous())
+        if self._match(TokenType.FOR):
+            return self._for_statement(self._previous())
         if self._match(TokenType.WHILE):
             return self._while_statement(self._previous())
         if self._match(TokenType.RETURN):
@@ -117,6 +119,18 @@ class Parser:
                 else_brace = self._consume(TokenType.LEFT_BRACE, "expected '{' after else")
                 else_branch = ast.BlockStmt(else_brace, self._block_contents())
         return ast.IfStmt(keyword, condition, then_branch, else_branch)
+
+    def _for_statement(self, keyword: Token) -> ast.ForStmt:
+        name = self._consume(TokenType.IDENTIFIER, "expected loop variable")
+        self._consume(TokenType.IN, "expected 'in' after loop variable")
+        iterable = self._expression()
+        brace = self._consume(TokenType.LEFT_BRACE, "expected '{' after iterable")
+        self.loop_depth += 1
+        try:
+            body = ast.BlockStmt(brace, self._block_contents())
+        finally:
+            self.loop_depth -= 1
+        return ast.ForStmt(keyword, name, iterable, body)
 
     def _while_statement(self, keyword: Token) -> ast.WhileStmt:
         condition = self._expression()

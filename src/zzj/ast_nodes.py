@@ -155,3 +155,11 @@ class ImportStmt(Stmt):
 @dataclass(slots=True)
 class ExportDecl(Stmt):
     declaration: LetStmt | FunctionStmt
+
+
+@dataclass(slots=True)
+class ForStmt(Stmt):
+    keyword: Token
+    name: Token
+    iterable: Expr
+    body: BlockStmt

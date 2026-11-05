@@ -46,6 +46,8 @@ class TokenType(Enum):
     FUN = auto()
     IF = auto()
     ELSE = auto()
+    FOR = auto()
+    IN = auto()
     WHILE = auto()
     RETURN = auto()
     BREAK = auto()
@@ -68,6 +70,8 @@ KEYWORDS = {
     "fun": TokenType.FUN,
     "if": TokenType.IF,
     "else": TokenType.ELSE,
+    "for": TokenType.FOR,
+    "in": TokenType.IN,
     "while": TokenType.WHILE,
     "return": TokenType.RETURN,
     "break": TokenType.BREAK,

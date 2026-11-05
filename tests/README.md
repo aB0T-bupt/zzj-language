@@ -18,3 +18,5 @@ python tests/run_all.py
 - python tests/test_modules.py
 
 存储和模块测试使用隔离临时目录；应用演示同样隔离实际用户数据。
+
+序列扩展测试：`python tests/test_sequences.py`（7 项）。

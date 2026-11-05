@@ -1,0 +1,20 @@
+// for-in uses a snapshot of array membership and fresh iteration bindings.
+let callbacks = []
+for i in range(3) {
+    fun current() { return i }
+    push(callbacks, current)
+}
+say([callbacks[0](), callbacks[1](), callbacks[2]()])
+
+for i in range(5, 0, -1) {
+    if i == 4 { continue }
+    if i == 1 { break }
+    say(i)
+}
+
+let words = split(trim("  Hello,,ZZJ  "), ",")
+say(join(words, "|"))
+say(contains(lower("Hello ZZJ"), "zzj"))
+say(replace("hello world", "world", "ZZJ"))
+
+for character in "中文" { say(character) }
