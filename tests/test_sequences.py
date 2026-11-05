@@ -8,11 +8,14 @@ sys.path.insert(0, str(ROOT / 'src'))
 from zzj.cli import run_source
 from zzj.errors import ZZJError
 from zzj.interpreter import Interpreter
+import os
+if os.environ.get("ZZJ_TEST_ENGINE") == "vm":
+    from zzj.vm import VirtualMachine as Interpreter
 
 
 class SequenceTests(unittest.TestCase):
     def run_code(self, text):
-        return run_source(text, 'sequences.zzj')
+        return run_source(text, 'sequences.zzj', Interpreter())
 
     def test_range(self):
         for source, expected in [('range(3)', [0, 1, 2]), ('range(2, 5)', [2, 3, 4]),

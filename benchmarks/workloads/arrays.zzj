@@ -1,0 +1,1 @@
+let a=[] let i=0 while i<1000 {push(a,i) i=i+1} let total=0 i=0 while i<len(a) {total=total+a[i] i=i+1} say(total)

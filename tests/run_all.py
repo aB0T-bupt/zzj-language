@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import argparse
 import os
 import subprocess
 import sys
@@ -20,6 +21,9 @@ def normalize(text: str) -> str:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--engine", choices=("ast", "vm"), default="ast")
+    engine = parser.parse_args().engine
     cases = json.loads(MANIFEST.read_text(encoding="utf-8"))
     started = time.perf_counter()
     failures: list[str] = []
@@ -27,7 +31,7 @@ def main() -> int:
     for case in cases:
         source_file = TESTS_DIR / "cases" / case["file"]
         result = subprocess.run(
-            [sys.executable, str(ROOT / "zzj.py"), "run", str(source_file)],
+            [sys.executable, str(ROOT / "zzj.py"), "run", str(source_file), "--engine", engine],
             input=case.get("stdin", ""),
             text=True,
             capture_output=True,

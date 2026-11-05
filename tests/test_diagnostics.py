@@ -11,6 +11,9 @@ from zzj.cli import compile_source, run_source
 from zzj.diagnostics import render_diagnostic
 from zzj.errors import ZZJError
 from zzj.interpreter import Interpreter
+import os
+if os.environ.get("ZZJ_TEST_ENGINE") == "vm":
+    from zzj.vm import VirtualMachine as Interpreter
 
 
 class DiagnosticsTests(unittest.TestCase):
@@ -59,7 +62,7 @@ class DiagnosticsTests(unittest.TestCase):
     def test_cli_json(self):
         result = subprocess.run([sys.executable, str(ROOT / 'zzj.py'), 'run',
                                  str(ROOT / 'tests/cases/24_division_zero.zzj'),
-                                 '--diagnostic-format', 'json'],
+                                 '--diagnostic-format', 'json', '--engine', os.environ.get('ZZJ_TEST_ENGINE', 'ast')],
                                 capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(result.returncode, 1)
         self.assertEqual(json.loads(result.stderr)['code'], 'RuntimeError')

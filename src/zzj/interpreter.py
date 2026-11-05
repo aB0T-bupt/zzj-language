@@ -40,6 +40,8 @@ class Interpreter:
         self.session_directory = Path.cwd()
         self.modules = ModuleLoader()
         self.exports: set[str] = set()
+        self.debugger = None
+        self.call_frames = []
         self.environment = self.globals
 
     def interpret(self, program: ast.Program) -> Any:
@@ -49,6 +51,8 @@ class Interpreter:
         return result
 
     def execute(self, statement: ast.Stmt) -> Any:
+        if self.debugger is not None:
+            self.debugger.event(self, statement, "statement")
         if isinstance(statement, ast.ImportStmt):
             module = self.modules.load(self, statement.path)
             self.environment.define(statement.alias, module)
@@ -79,6 +83,8 @@ class Interpreter:
                 self._error(statement.keyword, "for-in expects an array or string")
             # Snapshot membership, retaining shared references to element objects.
             for value in list(iterable):
+                if self.debugger is not None:
+                    self.debugger.event(self, statement, "iteration")
                 iteration = Environment(self.source_name, self.environment)
                 iteration.define(statement.name, value)
                 try:
@@ -90,7 +96,7 @@ class Interpreter:
             return None
         if isinstance(statement, ast.WhileStmt):
             result = None
-            while self.is_truthy(self.evaluate(statement.condition)):
+            while self._loop_condition(statement):
                 try:
                     result = self.execute(statement.body)
                 except ContinueSignal:
@@ -109,6 +115,11 @@ class Interpreter:
         if isinstance(statement, ast.ContinueStmt):
             raise ContinueSignal()
         raise AssertionError(f"unknown statement: {statement!r}")
+
+    def _loop_condition(self, statement):
+        if self.debugger is not None:
+            self.debugger.event(self, statement, "condition")
+        return self.is_truthy(self.evaluate(statement.condition))
 
     def execute_block(self, statements: list[ast.Stmt], environment: Environment) -> Any:
         previous = self.environment

@@ -1,0 +1,1 @@
+let i=0 let total=0 while i<3000 { total=total+i i=i+1 } say(total)

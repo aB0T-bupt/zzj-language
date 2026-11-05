@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import argparse
 import subprocess
 import sys
 import tempfile
@@ -40,11 +41,14 @@ def effective_line_count(path: Path) -> int:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--engine", choices=("ast", "vm"), default="ast")
+    engine = parser.parse_args().engine
     source = APP / "main.zzj"
     demo_input = (APP / "demo-input.txt").read_text(encoding="utf-8")
     sandbox = tempfile.TemporaryDirectory(dir=ROOT)
     result = subprocess.run(
-        [sys.executable, str(ROOT / "zzj.py"), "run", str(source), "--data-dir", sandbox.name],
+        [sys.executable, str(ROOT / "zzj.py"), "run", str(source), "--data-dir", sandbox.name, "--engine", engine],
         input=demo_input,
         text=True,
         capture_output=True,

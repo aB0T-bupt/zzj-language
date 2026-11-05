@@ -9,6 +9,9 @@ sys.path.insert(0, str(ROOT / 'src'))
 from zzj.cli import run_source, compile_source
 from zzj.errors import ZZJError
 from zzj.interpreter import Interpreter
+import os
+if os.environ.get("ZZJ_TEST_ENGINE") == "vm":
+    from zzj.vm import VirtualMachine as Interpreter
 
 
 class ModuleTests(unittest.TestCase):

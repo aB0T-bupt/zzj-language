@@ -88,13 +88,14 @@ class UserFunction(ZZJCallable):
         call_token: Token,
         arguments: list[Any],
     ) -> Any:
+        interpreter.call_frames.append({"function": self.declaration.name.lexeme, "token": call_token})
         previous_source = interpreter.source_name
         definition = self.declaration.name.source
         interpreter.source_name = definition.name if definition else previous_source
         environment = Environment(interpreter.source_name, self.closure)
-        for parameter, argument in zip(self.declaration.parameters, arguments):
-            environment.define(parameter, argument)
         try:
+            for parameter, argument in zip(self.declaration.parameters, arguments):
+                environment.define(parameter, argument)
             interpreter.execute_block(self.declaration.body, environment)
         except ReturnSignal as signal:
             return signal.value
@@ -107,6 +108,7 @@ class UserFunction(ZZJCallable):
                                    "line": call_token.line, "column": call_token.column})
             raise failure from None
         finally:
+            interpreter.call_frames.pop()
             interpreter.source_name = previous_source
         return None
 

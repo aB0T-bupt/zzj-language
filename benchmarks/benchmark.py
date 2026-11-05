@@ -9,13 +9,18 @@ def is_prime(value: int) -> bool:
     return True
 
 
-limit = 1200
-current = 2
-count = 0
-checksum = 0
-while current <= limit:
-    if is_prime(current):
-        count = count + 1
-        checksum = checksum + current
-    current = current + 1
-print(f"{count}:{checksum}")
+def main():
+    limit = 1200
+    current = 2
+    count = 0
+    checksum = 0
+    while current <= limit:
+        if is_prime(current):
+            count = count + 1
+            checksum = checksum + current
+        current = current + 1
+    print(f"{count}:{checksum}")
+
+
+if __name__ == "__main__":
+    main()

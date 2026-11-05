@@ -12,6 +12,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from zzj.cli import run_source
 from zzj.interpreter import Interpreter
+import os
+if os.environ.get("ZZJ_TEST_ENGINE") == "vm":
+    from zzj.vm import VirtualMachine as Interpreter
 from zzj.errors import ZZJError
 
 
@@ -30,7 +33,7 @@ class StorageTests(unittest.TestCase):
 
     def app(self, text):
         result = subprocess.run([sys.executable, str(ROOT / "zzj.py"), "run",
-                                 str(ROOT / "app/main.zzj"), "--data-dir", str(self.directory)],
+                                 str(ROOT / "app/main.zzj"), "--data-dir", str(self.directory), "--engine", os.environ.get("ZZJ_TEST_ENGINE", "ast")],
                                 input=text, capture_output=True, text=True, encoding="utf-8",
                                 env={**os.environ, "PYTHONIOENCODING": "utf-8"}, timeout=15)
         self.assertEqual(result.returncode, 0, result.stderr)
