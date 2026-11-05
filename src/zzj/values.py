@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any, Callable
 
 from . import ast_nodes as ast
 from .environment import Environment
+from .errors import ZZJError, RuntimeZZJError
 from .token import Token
 
 if TYPE_CHECKING:
@@ -87,6 +88,9 @@ class UserFunction(ZZJCallable):
         call_token: Token,
         arguments: list[Any],
     ) -> Any:
+        previous_source = interpreter.source_name
+        definition = self.declaration.name.source
+        interpreter.source_name = definition.name if definition else previous_source
         environment = Environment(interpreter.source_name, self.closure)
         for parameter, argument in zip(self.declaration.parameters, arguments):
             environment.define(parameter, argument)
@@ -94,6 +98,16 @@ class UserFunction(ZZJCallable):
             interpreter.execute_block(self.declaration.body, environment)
         except ReturnSignal as signal:
             return signal.value
+        except (ZZJError, RecursionError) as failure:
+            if isinstance(failure, RecursionError):
+                failure = RuntimeZZJError.at_token(
+                    call_token, "maximum recursion depth exceeded", previous_source)
+            failure.frames.append({"function": self.declaration.name.lexeme,
+                                   "source": call_token.source.name if call_token.source else previous_source,
+                                   "line": call_token.line, "column": call_token.column})
+            raise failure from None
+        finally:
+            interpreter.source_name = previous_source
         return None
 
     def __str__(self) -> str:

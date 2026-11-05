@@ -17,7 +17,7 @@ python app/run_demo.py
 
 ## 当前状态
 
-阶段 A-E 已完成：语言规格已冻结，解释器可执行全部要求功能，24 项黑盒测试通过，性能测试可重复运行，开发指南与 Agent skill 已验证，Task Desk 应用包含 385 行有效 ZZJ 代码。阶段 F（系统介绍 PPT 与答辩演练）尚未开始。
+阶段 A-E 已完成：语言规格已冻结，解释器可执行全部要求功能，24 项黑盒测试通过，性能测试可重复运行，开发指南与 Agent skill 已验证，Task Desk 应用包含 385 行有效 ZZJ 代码。系统介绍 PPT 已生成；现场答辩演练仍待完成。
 
 ## 已完成交付物
 
@@ -51,3 +51,19 @@ presentation/  系统介绍 PPT
 - 提交前运行对应测试，不在文档中填写未经实际运行的结果。
 
 语言定义以 `docs/语法规则.md` 为准；开发顺序与验收清单见 `requirements/处理方案.md`。
+
+
+## 错误诊断扩展（2026-11-05）
+
+运行出错时保留原有诊断首行，并增加源码、箭头和 ZZJ 函数调用栈。
+JSON 模式使用 `python zzj.py run file.zzj --diagnostic-format json`；
+`ast`、`repl` 同样支持此参数。JSON 包含 code、message、source、line、column、frames；
+当前 code 对应错误类别，尚未细分为每一种错误的独立编号。
+
+Token 保存不可变源码快照，因此跨次 REPL 定义的函数仍能指向定义时的源码。
+REPL 输入按 `<repl:序号>` 区分。函数错误的调用栈按最近调用优先显示，
+递归深度溢出转换为 ZZJ RuntimeError。制表符按四列展开，中文宽字符参与箭头计算；
+复杂 emoji/字素组合的终端显示宽度可能存在差异。当前箭头定位起始位置，未实现整段高亮。
+
+验证命令：`python tests/test_diagnostics.py`（6 项专项测试）。
+原有黑盒测试仍执行 `python tests/run_all.py`。

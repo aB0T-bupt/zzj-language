@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
+from .source import SourceSnapshot
 from typing import Any
 
 
@@ -81,6 +82,7 @@ class Token:
     literal: Any
     line: int
     column: int
+    source: SourceSnapshot | None = field(default=None, repr=False)
 
     def location(self) -> str:
         return f"{self.line}:{self.column}"

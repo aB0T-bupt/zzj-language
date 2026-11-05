@@ -9,14 +9,22 @@ from pathlib import Path
 from typing import Sequence
 
 from .errors import ZZJError
+from .diagnostics import render_diagnostic
+from .source import SourceManager
 from .interpreter import Interpreter
 from .lexer import Lexer
 from .parser import Parser
 
 
 def compile_source(source_text: str, source_name: str):
-    tokens = Lexer(source_text, source_name).scan_tokens()
-    return Parser(tokens, source_name).parse()
+    snapshot = SourceManager().register(source_name, source_text)
+    try:
+        tokens = Lexer(source_text, source_name).scan_tokens()
+        return Parser(tokens, source_name).parse()
+    except ZZJError as error:
+        if error.snapshot is None:
+            error.snapshot = snapshot
+        raise
 
 
 def run_source(
@@ -32,7 +40,7 @@ def run_source(
     return runtime.interpret(program)
 
 
-def run_file(path: Path) -> int:
+def run_file(path: Path, diagnostic_format: str = "text") -> int:
     try:
         source_text = path.read_text(encoding="utf-8")
     except OSError as error:
@@ -42,11 +50,11 @@ def run_file(path: Path) -> int:
         run_source(source_text, str(path))
         return 0
     except ZZJError as error:
-        print(error, file=sys.stderr)
+        print(render_diagnostic(error, diagnostic_format), file=sys.stderr)
         return 1
 
 
-def print_ast(path: Path) -> int:
+def print_ast(path: Path, diagnostic_format: str = "text") -> int:
     try:
         source_text = path.read_text(encoding="utf-8")
         tree = compile_source(source_text, str(path))
@@ -54,15 +62,16 @@ def print_ast(path: Path) -> int:
         print(f"zzj: cannot read {path}: {error}", file=sys.stderr)
         return 2
     except ZZJError as error:
-        print(error, file=sys.stderr)
+        print(render_diagnostic(error, diagnostic_format), file=sys.stderr)
         return 1
     pprint.pp(tree, width=100, sort_dicts=False)
     return 0
 
 
-def repl() -> int:
+def repl(diagnostic_format: str = "text") -> int:
     interpreter = Interpreter("<repl>")
     print("ZZJ 0.1 REPL. Press Ctrl-Z/Ctrl-D to exit.")
+    submission = 0
     while True:
         try:
             source_text = input("zzj> ")
@@ -72,11 +81,12 @@ def repl() -> int:
         if not source_text.strip():
             continue
         try:
-            result = run_source(source_text, "<repl>", interpreter)
+            submission += 1
+            result = run_source(source_text, f"<repl:{submission}>", interpreter)
             if result is not None:
                 print(interpreter.stringify(result))
         except ZZJError as error:
-            print(error, file=sys.stderr)
+            print(render_diagnostic(error, diagnostic_format), file=sys.stderr)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -86,17 +96,19 @@ def build_parser() -> argparse.ArgumentParser:
     run_parser.add_argument("file", type=Path)
     ast_parser = subparsers.add_parser("ast", help="print a source file's AST")
     ast_parser.add_argument("file", type=Path)
-    subparsers.add_parser("repl", help="start an interactive prompt")
+    repl_parser = subparsers.add_parser("repl", help="start an interactive prompt")
+    for command in (run_parser, ast_parser, repl_parser):
+        command.add_argument("--diagnostic-format", choices=("text", "json"), default="text")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     if arguments.command == "run":
-        return run_file(arguments.file)
+        return run_file(arguments.file, arguments.diagnostic_format)
     if arguments.command == "ast":
-        return print_ast(arguments.file)
-    return repl()
+        return print_ast(arguments.file, arguments.diagnostic_format)
+    return repl(arguments.diagnostic_format)
 
 
 if __name__ == "__main__":

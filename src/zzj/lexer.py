@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from .errors import LexerError
 from .token import KEYWORDS, Token, TokenType
+from .source import SourceSnapshot
 
 
 class Lexer:
     def __init__(self, source_text: str, source_name: str = "<source>") -> None:
         self.source_text = source_text
         self.source_name = source_name
+        self.snapshot = SourceSnapshot(source_name, source_text)
         self.tokens: list[Token] = []
         self.start = 0
         self.current = 0
@@ -24,7 +26,7 @@ class Lexer:
             self.start_line = self.line
             self.start_column = self.column
             self._scan_token()
-        self.tokens.append(Token(TokenType.EOF, "", None, self.line, self.column))
+        self.tokens.append(Token(TokenType.EOF, "", None, self.line, self.column, self.snapshot))
         return self.tokens
 
     def _scan_token(self) -> None:
@@ -171,5 +173,5 @@ class Lexer:
     def _add(self, token_type: TokenType, literal: object = None) -> None:
         lexeme = self.source_text[self.start : self.current]
         self.tokens.append(
-            Token(token_type, lexeme, literal, self.start_line, self.start_column)
+            Token(token_type, lexeme, literal, self.start_line, self.start_column, self.snapshot)
         )
