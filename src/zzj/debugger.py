@@ -71,6 +71,7 @@ class Debugger:
             env = env.enclosing
         event = {'id': len(self.events), 'kind': kind, 'source': source,
                  'line': token.line, 'column': token.column, 'depth': depth,
+                 'source_text': token.source.text if token.source else '',
                  'scopes': scopes,
                  'stack': [{'function': f['function'], 'source': f['token'].source.name if f['token'].source else source,
                             'line': f['token'].line} for f in reversed(runtime.call_frames)]}

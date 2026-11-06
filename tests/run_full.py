@@ -23,7 +23,8 @@ def main():
                 return result.returncode
             print('PASS',flush=True)
     subprocess.run([sys.executable,'tests/test_debugger_vm.py'],cwd=ROOT,check=True)
-    print('Full acceptance passed: 117 tests and both application demos.')
+    subprocess.run([sys.executable,'tests/test_demo_ui.py'],cwd=ROOT,check=True)
+    print('Full acceptance passed: 122 tests and both application demos.')
     return 0
 
 
