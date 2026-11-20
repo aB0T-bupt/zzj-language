@@ -1,10 +1,13 @@
 """Real HTTP + worker integration checks, isolated from personal task data."""
 import json
+import os
 import sys
+import tempfile
 import threading
 import time
 import unittest
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
@@ -14,7 +17,10 @@ from zzj.demo.server import Server
 class DemoTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server=Server(('127.0.0.1',0))
+        temporary = tempfile.TemporaryDirectory(prefix="zzj-ui-", dir=os.getenv("ZZJ_TEST_TMPDIR"))
+        cls.addClassCleanup(temporary.cleanup)
+        cls.data_dir = Path(temporary.name).resolve()
+        cls.server=Server(('127.0.0.1',0), data_dir=cls.data_dir)
         cls.thread=threading.Thread(target=cls.server.serve_forever,daemon=True);cls.thread.start()
         cls.base=f'http://127.0.0.1:{cls.server.server_port}'
 
@@ -23,7 +29,7 @@ class DemoTests(unittest.TestCase):
         cls.server.shutdown();cls.server.server_close()
 
     def api(self,path,data=None):
-        request=Request(self.base+path,data=json.dumps(data).encode() if data else None,
+        request=Request(self.base+path,data=json.dumps(data).encode() if data is not None else None,
                         headers={'Content-Type':'application/json'})
         with urlopen(request,timeout=10) as response: return json.load(response)
 
@@ -50,6 +56,42 @@ class DemoTests(unittest.TestCase):
         self.api('/api/control',{'id':id,'type':'input','value':'Alice'})
         result=self.wait(id,'finished')
         self.assertIn('Alice',[e.get('text') for e in result['events']])
+
+    def test_module_error_carries_the_executed_source_snapshot(self):
+        fixture = ROOT / 'tests/cases/24_division_zero.zzj'
+        for engine in ('ast', 'vm'):
+            with self.subTest(engine=engine):
+                result = self.wait(self.create(
+                    'import "../tests/cases/24_division_zero.zzj" as broken', engine=engine,
+                ), 'failed')
+                error = next(event for event in result['events'] if event['kind'] == 'diagnostic')
+                self.assertEqual(Path(error['source']), fixture)
+                self.assertEqual(error['source_text'], fixture.read_text(encoding='utf-8'))
+                self.assertEqual(error['line'], 1)
+
+    def test_reset_only_removes_demo_tasks_and_rejects_active_workers(self):
+        tasks = self.data_dir / 'tasks.json'
+        unrelated = self.data_dir / 'keep.txt'
+        tasks.write_text('demo data', encoding='utf-8')
+        unrelated.write_text('keep', encoding='utf-8')
+        self.addCleanup(tasks.unlink, missing_ok=True)
+        self.addCleanup(unrelated.unlink, missing_ok=True)
+
+        session = self.create('ask("waiting")')
+        self.wait(session, 'waiting_input')
+        try:
+            with self.assertRaises(HTTPError) as caught:
+                self.api('/api/demo-data/reset', {})
+            with caught.exception as response:
+                self.assertEqual(response.code, 409)
+            self.assertEqual(tasks.read_text(encoding='utf-8'), 'demo data')
+        finally:
+            self.api('/api/control', {'id': session, 'type': 'stop'})
+        self.wait(session, 'stopped')
+        self.assertEqual(self.api('/api/demo-data/reset', {}), {'ok': True})
+        self.assertFalse(tasks.exists())
+        self.assertEqual(unrelated.read_text(encoding='utf-8'), 'keep')
+        self.assertEqual(self.api('/api/demo-data/reset', {}), {'ok': True})
 
     def test_debug_and_reconnect(self):
         id=self.create('let a=1\nsay(a)','debug');result=self.wait(id,'paused')

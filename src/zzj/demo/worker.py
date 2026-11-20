@@ -61,7 +61,9 @@ def main():
         emit('modules',paths=[str(p) for p in runtime.modules.cache])
         emit('state',state='finished')
     except ZZJError as error:
-        emit('diagnostic',text=render_diagnostic(error),source=error.source,line=error.line,column=error.column)
+        emit('diagnostic', text=render_diagnostic(error), source=error.source,
+             line=error.line, column=error.column,
+             source_text=error.snapshot.text if error.snapshot is not None else None)
         emit('state',state='failed')
 
 

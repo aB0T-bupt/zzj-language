@@ -87,9 +87,11 @@ class Session:
 
 class Server(ThreadingHTTPServer):
     daemon_threads=True
-    def __init__(self,address):
+    def __init__(self,address,*,data_dir=DATA):
         super().__init__(address,Handler)
         self.sessions={}
+        self.data_dir = data_dir
+        self.sessions_lock = threading.Lock()
 
     def server_close(self):
         for session in self.sessions.values(): session.stop()
@@ -131,11 +133,21 @@ class Handler(BaseHTTPRequestHandler):
                 if mode not in ('run','debug','checks'): raise ValueError('invalid mode')
                 engine=data.get('engine','ast')
                 if engine not in ('ast','vm') or mode=='debug' and engine!='ast': raise ValueError('debug requires AST')
-                DATA.mkdir(exist_ok=True)
-                config={'mode':mode,'engine':engine,'path':str(project_file(data.get('path','examples/feature_tour.zzj'))),
-                        'source':data.get('source',''),'data_root':str(DATA),'breakpoints':data.get('breakpoints',[])}
-                session=Session(config);self.server.sessions[session.id]=session
+                with self.server.sessions_lock:
+                    self.server.data_dir.mkdir(exist_ok=True)
+                    config={'mode':mode,'engine':engine,'path':str(project_file(data.get('path','examples/feature_tour.zzj'))),
+                            'source':data.get('source',''),'data_root':str(self.server.data_dir),'breakpoints':data.get('breakpoints',[])}
+                    session=Session(config);self.server.sessions[session.id]=session
                 return self.reply({'id':session.id})
+            if self.path == '/api/demo-data/reset':
+                with self.server.sessions_lock:
+                    if any(session.process.poll() is None for session in self.server.sessions.values()):
+                        return self.reply({'error': '请等待当前运行结束，或先停止运行。'}, 409)
+                    directory = self.server.data_dir
+                    if directory.resolve() != directory.absolute():
+                        raise ValueError('演示数据目录必须位于原位置。')
+                    (directory / 'tasks.json').unlink(missing_ok=True)
+                return self.reply({'ok': True})
             if self.path=='/api/control':
                 session=self.server.sessions[data['id']]
                 if data['type']=='stop': session.stop()
