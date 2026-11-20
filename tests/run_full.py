@@ -20,7 +20,7 @@ def main() -> int:
                       for name in SPECIALTIES)
         groups.append((engine, "app/run_demo.py", ("--engine", engine), None))
     groups.extend(("shared", f"tests/test_{name}.py", (), UNIT_TEST_COUNT)
-                  for name in ("debugger_vm", "demo_ui"))
+                  for name in ("debugger_vm", "engine_parity", "demo_ui"))
 
     tests_passed = 0
     demos_passed = 0

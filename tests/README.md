@@ -38,3 +38,5 @@ python benchmarks/compare_engines.py
 
 详见 docs/调试器与虚拟机指南.md；性能以 docs/双引擎性能报告.md 为准。
 完整验收还包含图形验收台集成测试。debug/trace 和图形源码步进使用 AST，VM 支持运行、反汇编和结构查看。
+
+`python tests/test_engine_parity.py` 运行 CLI 双引擎对照，并纳入完整验收。每组使用同一入口源码和独立的数据目录，对比退出码、标准输出、JSON 诊断和最终文件内容。用例覆盖迭代闭包、循环跳转、模块初始化失败、结构字段求值顺序和文件写入失败。
