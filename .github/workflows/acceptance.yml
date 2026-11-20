@@ -1,0 +1,28 @@
+name: Acceptance
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  acceptance:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Run both engines and application demos
+        shell: pwsh
+        run: |
+          $acceptanceTemp = Join-Path $env:RUNNER_TEMP 'ZZJ 验收'
+          New-Item -ItemType Directory -Path $acceptanceTemp | Out-Null
+          $env:ZZJ_TEST_TMPDIR = $acceptanceTemp
+          python tests/run_full.py

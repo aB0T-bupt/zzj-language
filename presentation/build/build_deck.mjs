@@ -1,18 +1,23 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { Presentation, PresentationFile } from "@oai/artifact-tool";
+const artifactTool = process.env.ZZJ_ARTIFACT_TOOL;
+const { Presentation, PresentationFile } = await import(
+  artifactTool ? pathToFileURL(artifactTool).href : "@oai/artifact-tool",
+);
 
 const workspaceDir = path.resolve(process.cwd());
-const SKILL_DIR = "C:/Users/zhangzhijun/.codex/plugins/cache/openai-primary-runtime/presentations/26.909.12148/skills/presentations";
-const TMP_DIR = path.join(workspaceDir, "presentation", "build", ".codex-finalizer");
+const SKILL_DIR = process.env.ZZJ_PRESENTATION_SKILL;
+const TMP_ROOT = path.join(workspaceDir, "presentation", "build", ".codex-finalizer");
 const FINAL_PPTX = path.join(workspaceDir, "presentation", "output", "ZZJ语言课程答辩-阶段A-E.pptx");
-const RUNTIME_PYTHON = "C:/Users/zhangzhijun/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe";
+const RUNTIME_PYTHON = process.env.ZZJ_PRESENTATION_PYTHON || "python";
+if (!SKILL_DIR) throw new Error("Set ZZJ_PRESENTATION_SKILL to the presentation skill directory.");
 const { applyPresentationChartFont, finalizePresentation, makeNativeBulletParagraphs } = await import(
   pathToFileURL(path.join(SKILL_DIR, "container_tools", "artifact_tool_utils.mjs")).href,
 );
 
-await fs.mkdir(TMP_DIR, { recursive: true });
+await fs.mkdir(TMP_ROOT, { recursive: true });
+const TMP_DIR = await fs.mkdtemp(path.join(TMP_ROOT, "deck-"));
 await fs.mkdir(path.dirname(FINAL_PPTX), { recursive: true });
 
 const W = 1280;
@@ -371,12 +376,12 @@ function note(slide, text) {
   addShape(slide, "rect", { left: 0, top: 0, width: 620, height: H }, { type: "gradient", gradientKind: "linear", angleDeg: 0, stops: [{ offset: 0, color: "#06101FFF" }, { offset: 72000, color: "#06101FE8" }, { offset: 100000, color: "#06101F00" }] }, { fill: "none", width: 0 });
   addText(slide, "Task Desk", 72, 68, 480, 64, { fontSize: 48, bold: true, color: WHITE });
   addText(slide, "使用 ZZJ 编写的交互式终端任务管理器", 74, 142, 465, 64, { fontSize: 25, color: "#D7E3EF" });
-  addMetric(slide, "385 行", "有效 ZZJ 源代码", 74, 246, CYAN, 230);
+  addMetric(slide, "477 行", "有效 ZZJ 源代码", 74, 246, CYAN, 230);
   addBulletList(slide, [
-    "任务结构数组与预置数据",
+    "任务、存储与交互分模块",
     "新增、完成、重开、删除和编辑",
     "按状态与优先级筛选",
-    "详情查询、统计与输入校验",
+    "JSON 持久化与标题搜索",
   ], 66, 380, 470, 205, { fontSize: 21, spaceAfterPoints: 9 });
   addText(slide, "固定输入演示已通过", 74, 610, 360, 32, { fontSize: 22, bold: true, color: GREEN });
   addFooter(slide, 11);
@@ -390,9 +395,9 @@ function note(slide, text) {
   addTitle(slide, "现场演示流程", "05 · DEMO");
   const commands = [
     ["01", "语言功能导览", "python zzj.py run examples/feature_tour.zzj", "展示数组、结构、循环、递归和闭包"],
-    ["02", "完整黑盒测试", "python tests/run_all.py", "24 / 24 全部通过"],
-    ["03", "性能测试", "python benchmarks/run_benchmark.py", "输出一致并生成统计报告"],
-    ["04", "Task Desk", "python app/run_demo.py", "385 行应用和错误输入处理"],
+    ["02", "图形验收台", "python tools/demo_ui.py", "切换引擎、断点与回放"],
+    ["03", "Task Desk", "python app/run_demo.py", "任务操作与数据隔离"],
+    ["04", "完整回归", "python tests/run_full.py", "122 项测试及两次应用演示"],
   ];
   let y = 158;
   commands.forEach(([n, title, cmd, result], i) => {
@@ -403,7 +408,7 @@ function note(slide, text) {
     y += 112;
   });
   addShape(slide, "line", { left: 100, top: 622, width: 1070, height: 0 }, "none", { style: "solid", fill: LINE, width: 1 });
-  addText(slide, "建议总时长 6–8 分钟；先证明语言可用，再解释实现细节。", 180, 640, 920, 34, { fontSize: 23, bold: true, color: GREEN, alignment: "center" });
+  addText(slide, "演示结束后对照已保存的 AST、VM 和 Python 性能数据。", 180, 640, 920, 34, { fontSize: 23, bold: true, color: GREEN, alignment: "center" });
   addFooter(slide, 12);
   note(slide, "演示命令均来自 README.md、tests/README.md、benchmarks/README.md 与 app/README.md。");
 }
@@ -413,19 +418,19 @@ function note(slide, text) {
   const slide = presentation.slides.add();
   slide.background.fill = BG2;
   addTitle(slide, "当前边界与后续改进", "06 · REFLECTION");
-  addText(slide, "当前版本 0.1", 72, 160, 320, 42, { fontSize: 28, bold: true, color: CYAN });
+  addText(slide, "当前实现", 72, 160, 320, 42, { fontSize: 28, bold: true, color: CYAN });
   addBulletList(slide, [
     "仅支持整数，尚未加入浮点数",
-    "没有模块导入和异常处理",
-    "树遍历执行在热循环中开销较高",
-    "REPL 以单行输入为主",
+    "模块使用独立作用域和显式导出",
+    "AST 支持源码步进和记录回放",
+    "VM 支持字节码执行和反汇编",
   ], 64, 220, 500, 250, { fontSize: 23, spaceAfterPoints: 14 });
   addText(slide, "下一步方向", 680, 160, 320, 42, { fontSize: 28, bold: true, color: VIOLET });
   addBulletList(slide, [
-    "增加模块系统与标准库",
-    "将 AST 编译为自定义字节码",
-    "为局部变量使用槽位寻址",
-    "补充调试器与多行 REPL",
+    "扩展双引擎语义对照测试",
+    "完善跨文件诊断跳转",
+    "按基准定位 VM 执行开销",
+    "完善图形验收台会话回收",
   ], 672, 220, 500, 250, { fontSize: 23, spaceAfterPoints: 14 });
   addShape(slide, "line", { left: 72, top: 515, width: 1128, height: 0 }, "none", { style: "solid", fill: LINE, width: 1 });
   addText(slide, "本项目的核心价值", 72, 554, 300, 34, { fontSize: 21, color: MUTED });
@@ -441,9 +446,9 @@ function note(slide, text) {
   addShape(slide, "rect", { left: 0, top: 0, width: W, height: H }, "#06101F99", { fill: "none", width: 0 });
   addText(slide, "ZZJ 语言", 72, 104, 420, 64, { fontSize: 50, bold: true, color: WHITE });
   addText(slide, "阶段 A-E 已完成", 74, 176, 420, 48, { fontSize: 28, bold: true, color: CYAN });
-  addMetric(slide, "24 / 24", "黑盒测试", 74, 292, GREEN, 220);
-  addMetric(slide, "5.27×", "性能倍率", 360, 292, CYAN, 200);
-  addMetric(slide, "385 行", "ZZJ 应用", 610, 292, VIOLET, 220);
+  addMetric(slide, "122 项", "完整回归测试", 74, 292, GREEN, 220);
+  addMetric(slide, "2 种", "执行引擎", 360, 292, CYAN, 200);
+  addMetric(slide, "477 行", "ZZJ 应用", 610, 292, VIOLET, 220);
   addText(slide, "谢谢，请提问", 74, 535, 520, 70, { fontSize: 44, bold: true, color: WHITE });
   addText(slide, "github.com/aB0T-bupt/zzj-language", 76, 620, 520, 30, { fontSize: 18, color: MUTED, typeface: MONO });
   note(slide, "封底复用封面背景。数据来源：最终黑盒测试、性能报告与 Task Desk 演示结果。");
@@ -459,12 +464,13 @@ const fontPolicy = { basis: "design", families: [FONT, MONO] };
 const expectedSlideSizeEmu = "12192000,6858000";
 
 const candidatePath = path.join(TMP_DIR, "candidate-final.pptx");
+const validatedPath = path.join(TMP_DIR, "validated.pptx");
 await (await PresentationFile.exportPptx(presentation)).save(candidatePath);
 const result = await finalizePresentation({
   ...requirements,
   workspaceDir,
   candidatePath,
-  finalPath: FINAL_PPTX,
+  finalPath: validatedPath,
   pythonExecutable: RUNTIME_PYTHON,
   integrityValidatorPath: path.join(SKILL_DIR, "container_tools", "inspect_presentation_package_integrity.py"),
   layoutValidatorPath: path.join(SKILL_DIR, "container_tools", "inspect_presentation_layout_geometry.py"),
@@ -477,7 +483,8 @@ const result = await finalizePresentation({
   requiredNativeChartOwnerSlides: [9],
   fontPolicy,
   verifyArtifactToolImport: true,
-  receiptPath: path.join(TMP_DIR, "ZZJ语言课程答辩-阶段A-E.validation.json"),
+  receiptPath: path.join(TMP_ROOT, `${path.basename(TMP_DIR)}.validation.json`),
 });
 
+await fs.copyFile(validatedPath, FINAL_PPTX);
 console.log(JSON.stringify({ finalPath: FINAL_PPTX, result }, null, 2));

@@ -10,7 +10,9 @@
 
 ## 内容依据
 
-演示数据来自当前仓库的实现、测试和性能测量：24/24 黑盒测试通过；端到端中位耗时为 ZZJ 224.535 ms、Python 42.639 ms，倍数为 5.27×；Task Desk 示例为 385 行有效 ZZJ 代码。
+2026-11-20 的 Windows 完整验收通过 122 项测试及 AST、VM 两次应用演示。Task Desk 包含 477 行有效 ZZJ 代码。第 9 页保留原始端到端性能基线，双引擎的最新对照见[双引擎性能报告](../docs/双引擎性能报告.md)。答辩顺序见[图形验收台使用指南](../docs/图形验收台使用指南.md)。
+
+从仓库根目录运行 `node presentation/build/build_deck.mjs` 可重新生成文件。用 `ZZJ_PRESENTATION_SKILL` 指定演示文稿技能目录，并用 `RUNTIME_NODE_MODULES` 指定验证器使用的依赖目录。若 Node 无法通过包名解析 Artifact Tool，可用 `ZZJ_ARTIFACT_TOOL` 指定模块文件。验证器默认使用 `python`，可用 `ZZJ_PRESENTATION_PYTHON` 指定解释器。
 
 ## 视觉素材
 

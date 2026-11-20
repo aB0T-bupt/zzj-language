@@ -1,4 +1,5 @@
 """Module conformance tests: python tests/test_modules.py."""
+import os
 import sys
 import tempfile
 import unittest
@@ -9,20 +10,17 @@ sys.path.insert(0, str(ROOT / 'src'))
 from zzj.cli import run_source, compile_source
 from zzj.errors import ZZJError
 from zzj.interpreter import Interpreter
-import os
 if os.environ.get("ZZJ_TEST_ENGINE") == "vm":
     from zzj.vm import VirtualMachine as Interpreter
 
 
 class ModuleTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(dir=ROOT)
-        self.directory = Path(self.temp.name)
+        self.temp = tempfile.TemporaryDirectory(prefix="zzj-modules-", dir=os.getenv("ZZJ_TEST_TMPDIR"))
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name).resolve()
         self.output = []
         self.runtime = Interpreter(str(self.directory / 'main.zzj'), output_fn=self.output.append)
-
-    def tearDown(self):
-        self.temp.cleanup()
 
     def file(self, name, text):
         path = self.directory / name

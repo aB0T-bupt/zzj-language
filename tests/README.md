@@ -17,7 +17,7 @@ python tests/run_all.py
 - python tests/test_storage.py
 - python tests/test_modules.py
 
-存储和模块测试使用隔离临时目录；应用演示同样隔离实际用户数据。
+存储和模块测试、应用演示默认在系统临时目录下为每次运行创建独立子目录。将 `ZZJ_TEST_TMPDIR` 设为已有的可写目录，可以指定这些子目录的父目录。完整验收按引擎输出各组通过数和失败信息，并在任一分组失败时返回非零退出码。
 
 序列扩展测试：`python tests/test_sequences.py`（7 项）。
 
@@ -37,5 +37,4 @@ python benchmarks/compare_engines.py
 ```
 
 详见 docs/调试器与虚拟机指南.md；性能以 docs/双引擎性能报告.md 为准。
-完整验收为 117 项测试与两个引擎的应用演示。debug/trace 使用 AST；VM 未集成源码步进，
-终端调试与 JSON 回放为首版范围，网页调试界面和字节码持久化格式尚未提供。
+完整验收还包含图形验收台集成测试。debug/trace 和图形源码步进使用 AST，VM 支持运行、反汇编和结构查看。

@@ -46,19 +46,19 @@ def main() -> int:
     engine = parser.parse_args().engine
     source = APP / "main.zzj"
     demo_input = (APP / "demo-input.txt").read_text(encoding="utf-8")
-    sandbox = tempfile.TemporaryDirectory(dir=ROOT)
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "zzj.py"), "run", str(source), "--data-dir", sandbox.name, "--engine", engine],
-        input=demo_input,
-        text=True,
-        capture_output=True,
-        encoding="utf-8",
-        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
-        cwd=ROOT,
-        timeout=30,
-        check=False,
-    )
-    sandbox.cleanup()
+    with tempfile.TemporaryDirectory(prefix="zzj-demo-", dir=os.getenv("ZZJ_TEST_TMPDIR")) as sandbox:
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "zzj.py"), "run", str(source),
+             "--data-dir", str(Path(sandbox).resolve()), "--engine", engine],
+            input=demo_input,
+            text=True,
+            capture_output=True,
+            encoding="utf-8",
+            env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+            cwd=ROOT,
+            timeout=30,
+            check=False,
+        )
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr, file=sys.stderr)

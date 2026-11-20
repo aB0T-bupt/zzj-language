@@ -12,7 +12,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from zzj.cli import run_source
 from zzj.interpreter import Interpreter
-import os
 if os.environ.get("ZZJ_TEST_ENGINE") == "vm":
     from zzj.vm import VirtualMachine as Interpreter
 from zzj.errors import ZZJError
@@ -20,13 +19,11 @@ from zzj.errors import ZZJError
 
 class StorageTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(dir=ROOT)
-        self.directory = Path(self.temp.name)
+        self.temp = tempfile.TemporaryDirectory(prefix="zzj-storage-", dir=os.getenv("ZZJ_TEST_TMPDIR"))
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name).resolve()
         self.runtime = Interpreter()
         self.runtime.data_root = self.directory
-
-    def tearDown(self):
-        self.temp.cleanup()
 
     def run_code(self, code):
         return run_source(code, "<test>", self.runtime)
