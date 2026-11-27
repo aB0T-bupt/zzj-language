@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BENCHMARKS = Path(__file__).resolve().parent
 RESULTS = BENCHMARKS / "results"
 REPORT = ROOT / "docs" / "性能测试报告.md"
+# Warmup runs check equivalent output and are excluded from the timing summary.
 WARMUPS = 3
 RUNS = 10
 

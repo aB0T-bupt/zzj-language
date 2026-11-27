@@ -39,6 +39,7 @@ class Environment:
             name, f"undefined variable '{name.lexeme}'", self.source_name
         )
 
+    # Update the nearest existing binding, including bindings in enclosing scopes.
     def assign(self, name: Token, value: Any) -> None:
         if name.lexeme in self.values:
             self.values[name.lexeme] = value

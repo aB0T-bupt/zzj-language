@@ -121,6 +121,7 @@ class Interpreter:
             self.debugger.event(self, statement, "condition")
         return self.is_truthy(self.evaluate(statement.condition))
 
+    # Restore the caller's scope even when return or a runtime error unwinds the block.
     def execute_block(self, statements: list[ast.Stmt], environment: Environment) -> Any:
         previous = self.environment
         result = None
@@ -132,6 +133,7 @@ class Interpreter:
         finally:
             self.environment = previous
 
+    # Expressions produce values. Statements can use these values to update runtime state.
     def evaluate(self, expression: ast.Expr) -> Any:
         if isinstance(expression, ast.Literal):
             return expression.value

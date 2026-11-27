@@ -1,5 +1,6 @@
 import "./task.zzj" as task_model
 
+// Validate saved data before handing it to the task menu.
 fun valid_state(state) {
     if type(state) != "record" { return false }
     if not has_field(state, "version") or not has_field(state, "next_id") or not has_field(state, "tasks") { return false }
@@ -30,6 +31,7 @@ fun fresh_state() {
     return @{version: 1, next_id: 4, tasks: task_model.seed_tasks()}
 }
 
+// Load and validate the saved state, or prepare a fresh state when no file exists.
 export fun load_state() {
     let loaded = read_text("tasks.json")
     if not loaded.ok and loaded.code == "NOT_FOUND" { return fresh_state() }

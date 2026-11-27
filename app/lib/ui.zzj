@@ -74,6 +74,7 @@ fun print_task_details(task) {
     return null
 }
 
+// Translate the ID shown in the menu to its current position in the array.
 fun find_task_index(tasks, id_text) {
     let index = 0
     while index < len(tasks) {
@@ -330,6 +331,7 @@ fun search_titles(tasks) {
     return null
 }
 
+// Display the available choices before reading the next command.
 fun show_menu() {
     say("")
     say("1. List all tasks")

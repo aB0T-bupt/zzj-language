@@ -61,6 +61,7 @@ class VirtualMachine(Interpreter):
         except (ValueError, TypeError, AttributeError) as error:
             raise RuntimeZZJError(f"invalid bytecode: {error}", source=self.source_name) from None
         original_env, original_source = self.environment, self.source_name
+        # Each call frame owns its instruction pointer, operand stack and scope.
         frames = [Frame(code, environment or self.environment, call_token)]
         try:
             while frames:
@@ -90,6 +91,7 @@ class VirtualMachine(Interpreter):
                     else:
                         self._require_int(arg, value)
                         stack.append(-value)
+                # The right operand is on top because operands were emitted left to right.
                 elif op == 'BINARY':
                     right, left = stack.pop(), stack.pop()
                     stack.append(self._binary(arg, left, right))

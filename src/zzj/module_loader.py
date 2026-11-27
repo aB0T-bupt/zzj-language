@@ -38,6 +38,7 @@ class ModuleLoader:
             fail(f"invalid module path: {error}")
         if path.suffix.lower() != ".zzj":
             fail("module path must use .zzj extension")
+        # The active import chain detects cycles; only initialized modules enter the cache.
         if path in self.loading:
             fail("circular import: " + " -> ".join(str(p) for p in [*self.loading, path]))
         if path in self.cache:
@@ -48,6 +49,7 @@ class ModuleLoader:
             fail(f"cannot load module {path}: {error}")
         self.loading.append(path)
         previous = runtime.environment, runtime.source_name, runtime.exports
+        # Module globals inherit built-ins without sharing the importer's bindings.
         environment = Environment(str(path), runtime.builtin_environment)
         module = ModuleValue(path, environment, set())
         try:

@@ -19,6 +19,7 @@ from .parser import Parser
 def compile_source(source_text: str, source_name: str):
     snapshot = SourceManager().register(source_name, source_text)
     try:
+        # Both engines share the same lexer and parser.
         tokens = Lexer(source_text, source_name).scan_tokens()
         return Parser(tokens, source_name).parse()
     except ZZJError as error:

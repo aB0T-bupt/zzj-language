@@ -43,6 +43,7 @@ def write_text(runtime, token, args):
                                          dir=target.parent, delete=False) as stream:
             temporary = stream.name
             stream.write(args[1])
+        # Replace the destination only after the complete new contents have been written.
         os.replace(temporary, target)
         return result()
     except (OSError, UnicodeError, ValueError) as error:

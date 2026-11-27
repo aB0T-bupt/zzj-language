@@ -1,3 +1,4 @@
+// The entry script delegates the interactive session to the UI module.
 import "./lib/ui.zzj" as ui
 
 ui.run_task_desk()

@@ -19,6 +19,7 @@ class Compiler:
         self.code.constants.append(value)
         self.emit('CONST', len(self.code.constants)-1, token)
 
+    # Keep one result for the whole sequence, replacing it after each statement.
     def sequence(self, statements):
         self.const(None)
         for statement in statements:
@@ -63,6 +64,7 @@ class Compiler:
             false = self.emit('JFALSE', token=t)
             self.statement(node.then_branch)
             end = self.emit('JUMP')
+            # Fill in the branch target once the then-branch length is known.
             self.patch(false)
             if node.else_branch:
                 self.statement(node.else_branch)
@@ -86,6 +88,7 @@ class Compiler:
                 self.emit('POP')
                 self.emit('EXIT')
             self.emit('JUMP', start)
+            # Normal loop completion runs END_LOOP before reaching the exit target.
             cleanup = len(self.code.instructions)
             self.emit('END_LOOP')
             end = len(self.code.instructions)

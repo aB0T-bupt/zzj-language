@@ -160,6 +160,7 @@ class Parser:
     def _expression(self) -> ast.Expr:
         return self._assignment()
 
+    # Expression rules descend from lower to higher precedence.
     def _assignment(self) -> ast.Expr:
         expression = self._or()
         if self._match(TokenType.EQUAL):
@@ -217,6 +218,7 @@ class Parser:
             return ast.Unary(operator, self._unary())
         return self._postfix()
 
+    # Repeated suffixes allow chains such as module.load()[0].title.
     def _postfix(self) -> ast.Expr:
         expression = self._primary()
         while True:

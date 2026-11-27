@@ -47,6 +47,7 @@ def main():
         code=Compiler().compile(program)
         measured={}
         expected=None
+        # Process timings include startup; execution timings reuse the parsed workload.
         for mode in ('process','execution'):
             samples={engine:[] for engine in ('ast','vm','python')}
             for index in range(-3,10):
