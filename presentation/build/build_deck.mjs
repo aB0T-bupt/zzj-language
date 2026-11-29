@@ -9,7 +9,7 @@ const { Presentation, PresentationFile } = await import(
 const workspaceDir = path.resolve(process.cwd());
 const SKILL_DIR = process.env.ZZJ_PRESENTATION_SKILL;
 const TMP_ROOT = path.join(workspaceDir, "presentation", "build", ".codex-finalizer");
-const FINAL_PPTX = path.join(workspaceDir, "presentation", "output", "ZZJ语言课程答辩-阶段A-E.pptx");
+const FINAL_PPTX = path.join(workspaceDir, "presentation", "output", "ZZJ语言课程答辩-现场验收版.pptx");
 const RUNTIME_PYTHON = process.env.ZZJ_PRESENTATION_PYTHON || "python";
 if (!SKILL_DIR) throw new Error("Set ZZJ_PRESENTATION_SKILL to the presentation skill directory.");
 const { applyPresentationChartFont, finalizePresentation, makeNativeBulletParagraphs } = await import(
@@ -168,7 +168,7 @@ function note(slide, text) {
 {
   const slide = presentation.slides.add();
   slide.background.fill = BG2;
-  addTitle(slide, "ZZJ 语言概览", "02 · LANGUAGE");
+  addTitle(slide, "ZZJ 的语法设计", "02 · LANGUAGE");
   addCode(slide, `let student = @{\n  name: "Alice",\n  score: 95,\n  tags: ["parser", "runtime"]\n}\n\nfun grade(score) {\n  if score >= 90 { return "A" }\n  return "B"\n}\n\nsay(student.name + ": " + grade(student.score))`, 66, 158, 560, 440, { fontSize: 19 });
   addText(slide, "设计选择", 690, 160, 270, 44, { fontSize: 27, bold: true, color: CYAN });
   addBulletList(slide, [
@@ -194,7 +194,7 @@ function note(slide, text) {
   const rows = [
     ["数据", "整数、字符串、布尔值、null", "数组可变；结构字段可读写"],
     ["表达式", "后缀 > 一元 > 乘除 > 加减 > 比较", "and / or 短路求值"],
-    ["控制流", "if / else、while", "break 与 continue 仅能出现在循环内"],
+    ["控制流", "if / else、while、for-in", "break 与 continue 仅能出现在循环内"],
     ["函数", "参数按值传递", "数组和结构共享对象引用；支持闭包"],
     ["错误", "LexerError、ParserError、RuntimeError", "首个错误停止，命令行返回非零退出码"],
   ];
@@ -216,27 +216,25 @@ function note(slide, text) {
 {
   const slide = presentation.slides.add();
   slide.background.fill = BG2;
-  addTitle(slide, "解释器总体架构", "03 · INTERPRETER");
+  addTitle(slide, "同一棵 AST，两条执行路径", "03 · INTERPRETER");
   const stages = [
     ["01", "Source", ".zzj UTF-8 源码", CYAN],
     ["02", "Lexer", "Token + 行列位置", BLUE],
     ["03", "Parser", "递归下降构建 AST", VIOLET],
-    ["04", "Interpreter", "树遍历求值", TEAL],
-    ["05", "Result", "输出或结构化错误", GREEN],
   ];
   const boxes = [];
-  stages.forEach((stage, i) => boxes.push(addStage(slide, 58 + i * 244, 215, 205, 150, ...stage)));
+  stages.forEach((stage, i) => boxes.push(addStage(slide, 58 + i * 231, 280, 195, 120, ...stage)));
   for (let i = 0; i < boxes.length - 1; i++) {
     slide.shapes.connect(boxes[i], boxes[i + 1], { kind: "straight", fromSide: "right", toSide: "left", line: { style: "solid", fill: "#5B7892", width: 2 }, tail: { type: "arrow", width: "med", length: "med" } });
   }
-  addText(slide, "运行时支撑", 64, 430, 220, 34, { fontSize: 24, bold: true, color: WHITE });
-  addText(slide, "Environment 环境链", 300, 430, 260, 34, { fontSize: 21, color: CYAN });
-  addText(slide, "UserFunction / NativeFunction", 585, 430, 320, 34, { fontSize: 21, color: VIOLET });
-  addText(slide, "数组、结构与内置函数", 925, 430, 280, 34, { fontSize: 21, color: TEAL });
-  addShape(slide, "line", { left: 64, top: 486, width: 1144, height: 0 }, "none", { style: "solid", fill: LINE, width: 1 });
-  addText(slide, "每层只负责一种转换：字符变 Token，Token 变 AST，AST 在环境中求值。", 126, 535, 1030, 58, { fontSize: 29, bold: true, color: WHITE, alignment: "center" });
+  const ast = addStage(slide, 780, 178, 390, 110, "A", "interpreter.py", "直接按 AST 节点求值", TEAL);
+  const vm = addStage(slide, 780, 398, 390, 110, "B", "compiler.py / vm.py", "先生成字节码，再逐条执行", GREEN);
+  for (const target of [ast, vm]) {
+    slide.shapes.connect(boxes[2], target, { kind: "straight", fromSide: "right", toSide: "left", line: { style: "solid", fill: "#5B7892", width: 2 }, tail: { type: "arrow", width: "med", length: "med" } });
+  }
+  addText(slide, "两条路径共用变量环境与内置函数，可用同一程序对照行为。", 64, 570, 1130, 52, { fontSize: 26, bold: true, color: WHITE });
   addFooter(slide, 5);
-  note(slide, "架构对应 src/zzj/lexer.py、parser.py、ast_nodes.py、interpreter.py、environment.py 与 values.py。");
+  note(slide, "讲解用 say(2 + 3 * 4)。parser.py 的 _term 调用 _factor，乘法成为加法的右子树。AST 路径直接算出 14，VM 路径先发出 CONST 和 BINARY 等指令，再由 vm.py 求值。源码位于 src/zzj/。");
 }
 
 // 6. Lexer and parser
@@ -383,21 +381,21 @@ function note(slide, text) {
     "按状态与优先级筛选",
     "JSON 持久化与标题搜索",
   ], 66, 380, 470, 205, { fontSize: 21, spaceAfterPoints: 9 });
-  addText(slide, "固定输入演示已通过", 74, 610, 360, 32, { fontSize: 22, bold: true, color: GREEN });
+  addText(slide, "新增任务，退出后重启并搜索", 74, 610, 460, 32, { fontSize: 22, bold: true, color: GREEN });
   addFooter(slide, 11);
-  note(slide, "背景由 ImageGen 生成。应用数据来源：app/main.zzj 与 app/run_demo.py。有效代码行数由 run_demo.py 自动计算。");
+  note(slide, "Task Desk 由 ZZJ 编写。浏览器验收台由 Python 与 HTML/CSS/JavaScript 实现。终端原生入口为 python zzj.py run app/main.zzj。现场输入 2 新增，填写标题、描述、优先级后输入 0 退出，重启后输入 12 搜索标题。");
 }
 
 // 12. Demo flow
 {
   const slide = presentation.slides.add();
   slide.background.fill = BG;
-  addTitle(slide, "现场演示流程", "05 · DEMO");
+  addTitle(slide, "现场操作与核对结果", "05 · DEMO");
   const commands = [
-    ["01", "语言功能导览", "python zzj.py run examples/feature_tour.zzj", "展示数组、结构、循环、递归和闭包"],
-    ["02", "图形验收台", "python tools/demo_ui.py", "切换引擎、断点与回放"],
-    ["03", "Task Desk", "python app/run_demo.py", "任务操作与数据隔离"],
-    ["04", "完整回归", "python tests/run_full.py", "122 项测试及两次应用演示"],
+    ["01", "功能与执行路径", "python tools/demo_ui.py", "比较 AST 和 VM 输出，查看字节码"],
+    ["02", "现场修改性能用例", "benchmark.zzj / benchmark.py", "两边 limit 改为 10，预期 4:17"],
+    ["03", "Task Desk", "python zzj.py run app/main.zzj", "新建、退出、重启并搜索"],
+    ["04", "完整回归", "python tests/run_full.py", "129 项测试及两次应用演示"],
   ];
   let y = 158;
   commands.forEach(([n, title, cmd, result], i) => {
@@ -408,9 +406,9 @@ function note(slide, text) {
     y += 112;
   });
   addShape(slide, "line", { left: 100, top: 622, width: 1070, height: 0 }, "none", { style: "solid", fill: LINE, width: 1 });
-  addText(slide, "演示结束后对照已保存的 AST、VM 和 Python 性能数据。", 180, 640, 920, 34, { fontSize: 23, bold: true, color: GREEN, alignment: "center" });
+  addText(slide, "质数基准先预测，再运行验证。2、3、5、7 共 4 个，和为 17。", 100, 640, 1080, 34, { fontSize: 23, bold: true, color: GREEN, alignment: "center" });
   addFooter(slide, 12);
-  note(slide, "演示命令均来自 README.md、tests/README.md、benchmarks/README.md 与 app/README.md。");
+  note(slide, "同学反馈重点为语法区别、解释形成过程、说明各程序职责、现场修改性能测试。打开 benchmarks/benchmark.zzj 与 benchmarks/benchmark.py，同改 limit，再运行 python zzj.py run benchmarks/benchmark.zzj 和 python benchmarks/benchmark.py。原始输出均为 196:106733，改小后预期 4:17。演示后恢复参数。完整验收的 129 项为提交 419db01 的本机运行结果。");
 }
 
 // 13. Limitations
@@ -446,7 +444,7 @@ function note(slide, text) {
   addShape(slide, "rect", { left: 0, top: 0, width: W, height: H }, "#06101F99", { fill: "none", width: 0 });
   addText(slide, "ZZJ 语言", 72, 104, 420, 64, { fontSize: 50, bold: true, color: WHITE });
   addText(slide, "阶段 A-E 已完成", 74, 176, 420, 48, { fontSize: 28, bold: true, color: CYAN });
-  addMetric(slide, "122 项", "完整回归测试", 74, 292, GREEN, 220);
+  addMetric(slide, "129 项", "完整验收测试", 74, 292, GREEN, 220);
   addMetric(slide, "2 种", "执行引擎", 360, 292, CYAN, 200);
   addMetric(slide, "477 行", "ZZJ 应用", 610, 292, VIOLET, 220);
   addText(slide, "谢谢，请提问", 74, 535, 520, 70, { fontSize: 44, bold: true, color: WHITE });

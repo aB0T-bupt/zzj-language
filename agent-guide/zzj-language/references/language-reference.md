@@ -9,14 +9,15 @@ Run programs from the repository root with `python zzj.py run file.zzj`.
 - Records: `@{name: "A"}`; read/write with `record.name`.
 - Declare using `let name = expression`; assign using `name = expression`.
 - Define using `fun name(parameters) { ... }`; every explicit `return` needs an expression.
-- Control flow: `if condition { ... } else { ... }` and `while condition { ... }`.
+- Control flow: `if condition { ... } else { ... }`, `while condition { ... }`, and `for item in items { ... }`.
+- Modules: top-level `import "./lib.zzj" as lib`, `export fun ...`, and `export let ...`. Import paths are relative to the importing file.
 - Loop control: `break`, `continue`. Comments: `//` and nested `/* ... */`.
 
 Operators from high to low: call/index/member, unary `- ! not`, `* / %`, `+ -`, comparisons, equality, `and`, `or`, assignment. `and` and `or` short-circuit. Only `false` and `null` are falsey.
 
 ## Built-ins
 
-`say(value)`, `ask(prompt)`, `len(value)`, `push(array, value)`, `pop(array)`, `remove(array, index)`, `str(value)`, `int(value)`, `type(value)`, and `clock()`.
+`say(value)`, `ask(prompt)`, `len(value)`, `push(array, value)`, `pop(array)`, `remove(array, index)`, `str(value)`, `int(value)`, `type(value)`, and `clock()`. Sequence functions are listed below. File and JSON functions are `read_text`, `write_text`, `json_parse`, `json_stringify`, and `has_field`. See [the language specification](../../../docs/语法规则.md) for their argument and return rules.
 
 `+` accepts two integers or two strings; convert other values using `str`. Array indexes must be non-negative integers in range. Duplicate declarations in one scope, missing record fields, wrong argument counts, and invalid conversions are runtime errors.
 

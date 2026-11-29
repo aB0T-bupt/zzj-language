@@ -33,7 +33,7 @@ while value < 10 {
 }
 ```
 
-支持变量/索引/字段赋值、`if/else if/else`、`while`、`break`、`continue`、递归和闭包。没有 `for`、类、异常处理、模块导入、浮点数、字典下标、字符串切片或用户自定义运算符。
+支持变量、数组索引和结构字段赋值，以及分支、`while`、`for-in`、递归和闭包。`import` 和 `export` 只允许在文件顶层。ZZJ 没有 C 风格的 `for`、类、异常处理、浮点数、字典下标、字符串切片或用户自定义运算符。
 
 ## 生成代码时的硬约束
 
@@ -42,11 +42,40 @@ while value < 10 {
 - 字符串与非字符串拼接前调用 `str()`。
 - 数组索引必须是从零开始且位于范围内的整数。
 - `return` 始终带值；无业务返回值时使用 `return null`。
-- 不要使用宿主语言函数名；只使用 `say`、`ask`、`len`、`push`、`pop`、`remove`、`str`、`int`、`type`、`clock`。
+- 使用语言规格中列出的内置函数，包括 `say`、`ask`、`len`、`push`、`str`，以及本文下方的序列、文件和 JSON 接口。
 - 交互程序应优先比较原始输入字符串，以免无法捕获 `int()` 转换错误。
 - `0` 和 `""` 均为真，判空应显式使用 `len(text) == 0`。
 
 ## 可复制模式
+
+### 遍历与模块的正反例
+
+`loop.zzj` 遍历整数序列。运行后按行输出 `0`、`1`、`2`，因为 `range(3)` 的终点不包含在结果中。
+
+```text
+for i in range(3) {
+    say(i)
+}
+```
+
+`for i of range(3) { say(i) }` 会导致语法错误。循环变量之后必须是关键字 `in`。
+
+将以下两个文件放在同一目录。执行 `main.zzj`，预期输出 `5`。
+
+```text
+// math.zzj
+export fun add(a, b) { return a + b }
+```
+
+```text
+// main.zzj
+import "./math.zzj" as math
+say(math.add(2, 3))
+```
+
+`if true { import "./math.zzj" as math }` 会导致语法错误。请把导入移到文件顶层，在条件块里调用已导入的函数。
+
+### 交互程序
 
 安全查找结构数组：
 

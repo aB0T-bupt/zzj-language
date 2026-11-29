@@ -10,7 +10,7 @@ Work against the repository's `zzj.py` reference interpreter. Before coding, rea
 ## Workflow
 
 1. Model collections as arrays and records as `@{...}` values. Split repeated behavior into functions.
-2. Use only the constructs in the reference. Do not invent `for`, imports, exceptions, classes, single-quoted strings, or implicit string conversion.
+2. Use the reference's exact syntax for `for name in expression { ... }` and top-level `import "path.zzj" as name`. Use double-quoted strings and explicit `str()` conversions. ZZJ has no C-style `for`, exceptions, or classes.
 3. Run every created or modified program with `python zzj.py run <path>` from the repository root.
 4. If the interpreter or grammar changed, run `python tests/run_all.py` and require all cases to pass.
 5. State the actual validation command and result. Never infer success from inspection alone.
