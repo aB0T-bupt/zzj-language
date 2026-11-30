@@ -86,11 +86,7 @@ class VirtualMachine(Interpreter):
                     if frame.environment.enclosing is None: raise ValueError('scope underflow')
                     frame.environment = frame.environment.enclosing
                 elif op == 'UNARY':
-                    value = stack.pop()
-                    if arg.type in (TokenType.BANG, TokenType.NOT): stack.append(not self.is_truthy(value))
-                    else:
-                        self._require_int(arg, value)
-                        stack.append(-value)
+                    stack.append(self._unary(arg, stack.pop()))
                 # The right operand is on top because operands were emitted left to right.
                 elif op == 'BINARY':
                     right, left = stack.pop(), stack.pop()

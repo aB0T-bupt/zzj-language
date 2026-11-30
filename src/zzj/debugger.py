@@ -76,9 +76,10 @@ class Debugger:
                  'stack': [{'function': f['function'], 'source': f['token'].source.name if f['token'].source else source,
                             'line': f['token'].line} for f in reversed(runtime.call_frames)]}
         self.events.append(event)
-        point = (str(Path(source).resolve()), token.line)
+        if not self.interactive:
+            return
         stop = self.mode == 'step' or self.mode == 'next' and depth <= self.depth or self.mode == 'finish' and depth < self.depth
-        if not self.interactive or not (stop or point in self.breakpoints):
+        if not stop and (not self.breakpoints or (str(Path(source).resolve()), token.line) not in self.breakpoints):
             return
         self.output(f"Stopped {source}:{token.line}:{token.column} ({kind})")
         if token.source:

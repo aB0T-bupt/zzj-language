@@ -21,9 +21,11 @@ class Compiler:
 
     # Keep one result for the whole sequence, replacing it after each statement.
     def sequence(self, statements):
-        self.const(None)
-        for statement in statements:
-            self.emit('POP')
+        if not statements:
+            self.const(None)
+        for index, statement in enumerate(statements):
+            if index:
+                self.emit('POP')
             self.statement(statement)
 
     def compile(self, program):
@@ -47,9 +49,15 @@ class Compiler:
             self.emit('DECLARE', node.name, t)
             self.const(None)
         elif isinstance(node, a.BlockStmt):
-            self.emit('ENTER', token=t)
+            # Nested blocks own their declarations. A block that introduces no
+            # bindings can read and update its enclosing environment directly.
+            scoped = any(isinstance(stmt, (a.LetStmt, a.FunctionStmt, a.ImportStmt, a.ExportDecl))
+                         for stmt in node.statements)
+            if scoped:
+                self.emit('ENTER', token=t)
             self.sequence(node.statements)
-            self.emit('EXIT', token=t)
+            if scoped:
+                self.emit('EXIT', token=t)
         elif isinstance(node, a.FunctionStmt):
             child = Compiler(node.name.lexeme, node.parameters)
             child.sequence(node.body)

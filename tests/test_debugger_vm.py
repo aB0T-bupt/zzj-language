@@ -118,6 +118,19 @@ class VMTests(unittest.TestCase):
         for text in programs:
             with self.subTest(text=text): self.compare(text)
 
+    def test_block_results_and_shadowing(self):
+        for source, expected in [
+            ('', None),
+            ('42 {}', None),
+            ('let x=1 { { x=x+1 } x }', 2),
+            ('let x=1 { let x=8 { x=x+1 } } x', 1),
+            ('let x=1 { x=2 let x=3 { x=4 } } x', 2),
+            ('fun f(){ {} } f()', None),
+        ]:
+            for engine in (Interpreter, VirtualMachine):
+                with self.subTest(source=source, engine=engine.__name__):
+                    self.assertEqual(run_source(source, 'block.zzj', engine()), expected)
+
     def test_generated_programs(self):
         randomizer=random.Random(20261105)
         for _ in range(40):

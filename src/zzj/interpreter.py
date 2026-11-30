@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import operator as ops
 from typing import Any, Callable
 from pathlib import Path
 
@@ -18,6 +19,27 @@ from .values import (
     UserFunction,
     ZZJCallable,
 )
+
+
+def _truncate_division(left: int, right: int) -> int:
+    quotient = abs(left) // abs(right)
+    return -quotient if (left < 0) != (right < 0) else quotient
+
+
+def _remainder(left: int, right: int) -> int:
+    return left - _truncate_division(left, right) * right
+
+
+_INTEGER_OPERATIONS = {
+    TokenType.SLASH: _truncate_division,
+    TokenType.PERCENT: _remainder,
+    TokenType.MINUS: ops.sub,
+    TokenType.STAR: ops.mul,
+    TokenType.LESS: ops.lt,
+    TokenType.LESS_EQUAL: ops.le,
+    TokenType.GREATER: ops.gt,
+    TokenType.GREATER_EQUAL: ops.ge,
+}
 
 
 class Interpreter:
@@ -141,10 +163,7 @@ class Interpreter:
             return self.environment.get(expression.name)
         if isinstance(expression, ast.Unary):
             right = self.evaluate(expression.right)
-            if expression.operator.type in (TokenType.BANG, TokenType.NOT):
-                return not self.is_truthy(right)
-            self._require_int(expression.operator, right)
-            return -right
+            return self._unary(expression.operator, right)
         if isinstance(expression, ast.Binary):
             left = self.evaluate(expression.left)
             right = self.evaluate(expression.right)
@@ -218,42 +237,19 @@ class Interpreter:
             if isinstance(left, str) and isinstance(right, str):
                 return left + right
             self._error(operator, "'+' expects two integers or two strings")
-        if token_type in (TokenType.MINUS, TokenType.STAR, TokenType.SLASH, TokenType.PERCENT):
-            self._require_int(operator, left, right)
-            if token_type is TokenType.MINUS:
-                return left - right
-            if token_type is TokenType.STAR:
-                return left * right
-            if right == 0:
+        operation = _INTEGER_OPERATIONS.get(token_type)
+        if operation is not None:
+            if type(left) is not int or type(right) is not int:
+                self._error(operator, f"'{operator.lexeme}' expects integer operands")
+            try:
+                return operation(left, right)
+            except ZeroDivisionError:
                 self._error(operator, "division by zero")
-            if token_type is TokenType.PERCENT:
-                quotient = self._truncate_division(left, right)
-                return left - quotient * right
-            return self._truncate_division(left, right)
-        if token_type in (
-            TokenType.GREATER,
-            TokenType.GREATER_EQUAL,
-            TokenType.LESS,
-            TokenType.LESS_EQUAL,
-        ):
-            self._require_int(operator, left, right)
-            if token_type is TokenType.GREATER:
-                return left > right
-            if token_type is TokenType.GREATER_EQUAL:
-                return left >= right
-            if token_type is TokenType.LESS:
-                return left < right
-            return left <= right
         if token_type is TokenType.EQUAL_EQUAL:
             return self._equal(left, right)
         if token_type is TokenType.BANG_EQUAL:
             return not self._equal(left, right)
         raise AssertionError(f"unknown binary operator: {operator.lexeme}")
-
-    @staticmethod
-    def _truncate_division(left: int, right: int) -> int:
-        quotient = abs(left) // abs(right)
-        return -quotient if (left < 0) != (right < 0) else quotient
 
     def _get_index(self, token: Token, target: Any, index: Any) -> Any:
         if not isinstance(target, list):
@@ -273,9 +269,12 @@ class Interpreter:
         if index < 0 or index >= len(target):
             self._error(token, f"array index {index} is out of range")
 
-    def _require_int(self, token: Token, *values: Any) -> None:
-        if not all(type(value) is int for value in values):
+    def _unary(self, token: Token, value: Any) -> Any:
+        if token.type is TokenType.NOT or token.type is TokenType.BANG:
+            return not self.is_truthy(value)
+        if type(value) is not int:
             self._error(token, f"'{token.lexeme}' expects integer operands")
+        return -value
 
     @staticmethod
     def _equal(left: Any, right: Any) -> bool:
