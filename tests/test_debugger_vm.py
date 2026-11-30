@@ -131,6 +131,19 @@ class VMTests(unittest.TestCase):
                 with self.subTest(source=source, engine=engine.__name__):
                     self.assertEqual(run_source(source, 'block.zzj', engine()), expected)
 
+    def test_operator_precedence_and_associativity(self):
+        for source, expected in [
+            ('18 / 3 * 2 - 3 - 1', 8),
+            ('1 + 2 * 3 < 8 == true', True),
+            ('false and absent or 7', 7),
+            ('true or false and absent', True),
+            ('let a=0 let b=0 a=b=2+3*4; [a,b]', [14, 14]),
+            ('fun f(){return [3]} -(f()[0]+2)*2', -10),
+        ]:
+            for engine in (Interpreter, VirtualMachine):
+                with self.subTest(source=source, engine=engine.__name__):
+                    self.assertEqual(run_source(source, 'operators.zzj', engine()), expected)
+
     def test_generated_programs(self):
         randomizer=random.Random(20261105)
         for _ in range(40):

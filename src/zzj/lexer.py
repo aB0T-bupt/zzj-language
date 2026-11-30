@@ -7,6 +7,27 @@ from .token import KEYWORDS, Token, TokenType
 from .source import SourceSnapshot
 
 
+_SINGLE_CHAR_TOKENS = {
+    "(": TokenType.LEFT_PAREN,
+    ")": TokenType.RIGHT_PAREN,
+    "{": TokenType.LEFT_BRACE,
+    "}": TokenType.RIGHT_BRACE,
+    "[": TokenType.LEFT_BRACKET,
+    "]": TokenType.RIGHT_BRACKET,
+    ",": TokenType.COMMA,
+    ".": TokenType.DOT,
+    ";": TokenType.SEMICOLON,
+    ":": TokenType.COLON,
+    "@": TokenType.AT,
+    "+": TokenType.PLUS,
+    "-": TokenType.MINUS,
+    "*": TokenType.STAR,
+    "%": TokenType.PERCENT,
+}
+
+_ESCAPES = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\"}
+
+
 class Lexer:
     def __init__(self, source_text: str, source_name: str = "<source>") -> None:
         self.source_text = source_text
@@ -31,25 +52,9 @@ class Lexer:
 
     def _scan_token(self) -> None:
         char = self._advance()
-        single = {
-            "(": TokenType.LEFT_PAREN,
-            ")": TokenType.RIGHT_PAREN,
-            "{": TokenType.LEFT_BRACE,
-            "}": TokenType.RIGHT_BRACE,
-            "[": TokenType.LEFT_BRACKET,
-            "]": TokenType.RIGHT_BRACKET,
-            ",": TokenType.COMMA,
-            ".": TokenType.DOT,
-            ";": TokenType.SEMICOLON,
-            ":": TokenType.COLON,
-            "@": TokenType.AT,
-            "+": TokenType.PLUS,
-            "-": TokenType.MINUS,
-            "*": TokenType.STAR,
-            "%": TokenType.PERCENT,
-        }
-        if char in single:
-            self._add(single[char])
+        token_type = _SINGLE_CHAR_TOKENS.get(char)
+        if token_type is not None:
+            self._add(token_type)
         elif char == "!":
             self._add(TokenType.BANG_EQUAL if self._match("=") else TokenType.BANG)
         elif char == "=":
@@ -105,21 +110,20 @@ class Lexer:
 
     def _string(self) -> None:
         value: list[str] = []
-        escapes = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\"}
         while not self._at_end() and self._peek() != '"':
             char = self._advance()
             if char == "\\":
                 if self._at_end():
                     break
                 escaped = self._advance()
-                if escaped not in escapes:
+                if escaped not in _ESCAPES:
                     raise LexerError(
                         f"unknown escape sequence \\{escaped}",
                         source=self.source_name,
                         line=self.line,
                         column=max(1, self.column - 2),
                     )
-                value.append(escapes[escaped])
+                value.append(_ESCAPES[escaped])
             else:
                 value.append(char)
         if self._at_end():

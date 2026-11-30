@@ -7,6 +7,25 @@ from .errors import ParserError
 from .token import Token, TokenType
 
 
+# Larger numbers bind more tightly. Assignment is right-associative and
+# validates its target separately in _assignment.
+_PRECEDENCE = {
+    TokenType.OR: 1,
+    TokenType.AND: 2,
+    TokenType.EQUAL_EQUAL: 3,
+    TokenType.BANG_EQUAL: 3,
+    TokenType.LESS: 4,
+    TokenType.LESS_EQUAL: 4,
+    TokenType.GREATER: 4,
+    TokenType.GREATER_EQUAL: 4,
+    TokenType.PLUS: 5,
+    TokenType.MINUS: 5,
+    TokenType.STAR: 6,
+    TokenType.SLASH: 6,
+    TokenType.PERCENT: 6,
+}
+
+
 class Parser:
     def __init__(self, tokens: list[Token], source_name: str = "<source>") -> None:
         self.tokens = tokens
@@ -162,7 +181,7 @@ class Parser:
 
     # Expression rules descend from lower to higher precedence.
     def _assignment(self) -> ast.Expr:
-        expression = self._or()
+        expression = self._binary(1)
         if self._match(TokenType.EQUAL):
             equals = self._previous()
             value = self._assignment()
@@ -171,46 +190,17 @@ class Parser:
             return ast.Assign(expression, equals, value)
         return expression
 
-    def _or(self) -> ast.Expr:
-        expression = self._and()
-        while self._match(TokenType.OR):
-            expression = ast.Logical(expression, self._previous(), self._and())
-        return expression
-
-    def _and(self) -> ast.Expr:
-        expression = self._equality()
-        while self._match(TokenType.AND):
-            expression = ast.Logical(expression, self._previous(), self._equality())
-        return expression
-
-    def _equality(self) -> ast.Expr:
-        expression = self._comparison()
-        while self._match(TokenType.BANG_EQUAL, TokenType.EQUAL_EQUAL):
-            expression = ast.Binary(expression, self._previous(), self._comparison())
-        return expression
-
-    def _comparison(self) -> ast.Expr:
-        expression = self._term()
-        while self._match(
-            TokenType.GREATER,
-            TokenType.GREATER_EQUAL,
-            TokenType.LESS,
-            TokenType.LESS_EQUAL,
-        ):
-            expression = ast.Binary(expression, self._previous(), self._term())
-        return expression
-
-    def _term(self) -> ast.Expr:
-        expression = self._factor()
-        while self._match(TokenType.PLUS, TokenType.MINUS):
-            expression = ast.Binary(expression, self._previous(), self._factor())
-        return expression
-
-    def _factor(self) -> ast.Expr:
-        expression = self._unary()
-        while self._match(TokenType.STAR, TokenType.SLASH, TokenType.PERCENT):
-            expression = ast.Binary(expression, self._previous(), self._unary())
-        return expression
+    def _binary(self, minimum: int) -> ast.Expr:
+        left = self._unary()
+        while (precedence := _PRECEDENCE.get(self._peek().type, 0)) >= minimum:
+            operator = self._advance()
+            # Equal-precedence operators stay in this loop, associating left.
+            right = self._binary(precedence + 1)
+            if operator.type in (TokenType.AND, TokenType.OR):
+                left = ast.Logical(left, operator, right)
+            else:
+                left = ast.Binary(left, operator, right)
+        return left
 
     def _unary(self) -> ast.Expr:
         if self._match(TokenType.BANG, TokenType.NOT, TokenType.MINUS):
@@ -290,11 +280,10 @@ class Parser:
         self._error(self._peek(), "expected expression")
 
     def _match(self, *types: TokenType) -> bool:
-        for token_type in types:
-            if self._check(token_type):
-                self._advance()
-                return True
-        return False
+        if self._peek().type not in types:
+            return False
+        self._advance()
+        return True
 
     def _consume(self, token_type: TokenType, message: str) -> Token:
         if self._check(token_type):

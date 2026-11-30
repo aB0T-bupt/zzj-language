@@ -10,21 +10,20 @@ from typing import Sequence
 
 from .errors import ZZJError
 from .diagnostics import render_diagnostic
-from .source import SourceManager
 from .interpreter import Interpreter
 from .lexer import Lexer
 from .parser import Parser
 
 
 def compile_source(source_text: str, source_name: str):
-    snapshot = SourceManager().register(source_name, source_text)
+    lexer = Lexer(source_text, source_name)
     try:
         # Both engines share the same lexer and parser.
-        tokens = Lexer(source_text, source_name).scan_tokens()
+        tokens = lexer.scan_tokens()
         return Parser(tokens, source_name).parse()
     except ZZJError as error:
         if error.snapshot is None:
-            error.snapshot = snapshot
+            error.snapshot = lexer.snapshot
         raise
 
 
