@@ -2,6 +2,7 @@
 import dataclasses
 import json
 import os
+import tempfile
 import subprocess
 import sys
 import threading
@@ -20,10 +21,34 @@ STATIC=Path(__file__).parent/'static'
 DATA=ROOT/'demo-data'
 
 
-def project_file(name):
-    path=(ROOT/name).resolve()
-    if not path.is_relative_to(ROOT) or path.suffix!='.zzj': raise ValueError('invalid source path')
+def project_file(name, root=ROOT):
+    path=(root/name).resolve()
+    if not path.is_relative_to(root) or path.suffix!='.zzj': raise ValueError('invalid source path')
     return path
+
+
+def save_source(path, data):
+    text = data['text']
+    if not isinstance(text, str):
+        raise ValueError('源码必须是文本')
+    if data.get('create'):
+        with path.open('x', encoding='utf-8') as output:
+            output.write(text)
+        return
+    with path.open(encoding='utf-8', newline='') as existing:
+        original = existing.read()
+    if original.replace('\r\n', '\n').replace('\r', '\n') != data['original']:
+        raise ValueError(f'{path.name} 已在磁盘上修改，请核对内容后重新打开')
+    newline = '\r\n' if '\r\n' in original else '\n'
+    content = text.replace('\n', newline).encode('utf-8')
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as output:
+        temporary = Path(output.name)
+    try:
+        temporary.write_bytes(content)
+        temporary.chmod(path.stat().st_mode)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def tree(value):
@@ -87,8 +112,10 @@ class Session:
 
 class Server(ThreadingHTTPServer):
     daemon_threads=True
-    def __init__(self,address,*,data_dir=DATA):
+    def __init__(self,address,*,data_dir=DATA, workspace=ROOT):
         super().__init__(address,Handler)
+        self.workspace = workspace.resolve(strict=True)
+        self.file_lock = threading.Lock()
         self.sessions={}
         self.data_dir = data_dir
         self.sessions_lock = threading.Lock()
@@ -107,10 +134,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             url=urlparse(self.path);query=parse_qs(url.query)
+            if url.path == '/api/workspace':
+                root = self.server.workspace
+                files = sorted(p.relative_to(root).as_posix() for p in root.rglob('*.zzj')
+                               if p.is_file() and p.resolve().is_relative_to(root))
+                return self.reply({'root':root.as_posix(), 'name':root.name, 'files':files})
             if url.path=='/api/examples':
                 files=[p.relative_to(ROOT).as_posix() for folder in ('examples','app') for p in (ROOT/folder).rglob('*.zzj')]
                 return self.reply({'files':sorted(files),'revision':subprocess.check_output(['git','rev-parse','--short','HEAD'],cwd=ROOT,text=True).strip()})
-            if url.path=='/api/source': return self.reply({'text':project_file(query['path'][0]).read_text(encoding='utf-8')})
+            if url.path=='/api/source': return self.reply({'text':project_file(query['path'][0], self.server.workspace).read_text(encoding='utf-8')})
             if url.path=='/api/performance': return self.reply(json.loads((ROOT/'benchmarks/results/engines.json').read_text(encoding='utf-8')))
             if url.path=='/api/events':
                 session=self.server.sessions[query['id'][0]]
@@ -128,6 +160,13 @@ class Handler(BaseHTTPRequestHandler):
             if self.headers.get('Origin') and self.headers['Origin']!='http://'+self.headers.get('Host',''):
                 return self.reply({'error':'origin mismatch'},403)
             data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+            if self.path == '/api/save':
+                if (self.headers.get_content_type() != 'application/json' or
+                        urlparse('//' + self.headers.get('Host', '')).hostname not in ('127.0.0.1','localhost','::1')):
+                    return self.reply({'error':'local JSON request required'},403)
+                with self.server.file_lock:
+                    save_source(project_file(data['path'], self.server.workspace), data)
+                return self.reply({'ok':True})
             if self.path=='/api/session':
                 mode=data.get('mode','run')
                 if mode not in ('run','debug','checks'): raise ValueError('invalid mode')
@@ -135,8 +174,12 @@ class Handler(BaseHTTPRequestHandler):
                 if engine not in ('ast','vm') or mode=='debug' and engine!='ast': raise ValueError('debug requires AST')
                 with self.server.sessions_lock:
                     self.server.data_dir.mkdir(exist_ok=True)
-                    config={'mode':mode,'engine':engine,'path':str(project_file(data.get('path','examples/feature_tour.zzj'))),
-                            'source':data.get('source',''),'data_root':str(self.server.data_dir),'breakpoints':data.get('breakpoints',[])}
+                    entry = project_file(data.get('path','examples/feature_tour.zzj'), self.server.workspace)
+                    source = data.get('source')
+                    if source is None:
+                        source = '' if mode == 'checks' else entry.read_text(encoding='utf-8')
+                    config={'mode':mode,'engine':engine,'path':str(entry),
+                            'source':source,'data_root':str(self.server.data_dir),'breakpoints':data.get('breakpoints',[])}
                     session=Session(config);self.server.sessions[session.id]=session
                 return self.reply({'id':session.id})
             if self.path == '/api/demo-data/reset':
@@ -155,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
                 else: raise ValueError('unknown control')
                 return self.reply({'ok':True})
             if self.path=='/api/inspect':
-                program=compile_source(data['source'],str(project_file(data['path'])))
+                program=compile_source(data['source'],str(project_file(data['path'], self.server.workspace)))
                 return self.reply({'ast':tree(program),'bytecode':disassemble(Compiler().compile(program))})
             return self.reply({'error':'not found'},404)
         except Exception as error: self.reply({'error':str(error)},400)

@@ -11,7 +11,7 @@ from urllib.error import HTTPError
 from urllib.request import Request,urlopen
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from zzj.demo.server import Server
+from zzj.demo.server import Server, save_source, project_file
 
 
 class DemoTests(unittest.TestCase):
@@ -43,6 +43,19 @@ class DemoTests(unittest.TestCase):
             if result['state']==state:return result
             time.sleep(.03)
         self.fail(result)
+
+    def test_project_save_preserves_newlines_and_detects_conflicts(self):
+        file = self.data_dir / 'editing.zzj'
+        file.write_bytes(b'say(1)\r\n')
+        save_source(file, {'original':'say(1)\n','text':'say(2)\n'})
+        self.assertEqual(file.read_bytes(), b'say(2)\r\n')
+        with self.assertRaises(ValueError):
+            save_source(file, {'original':'say(1)\n','text':'say(3)\n'})
+        with self.assertRaises(FileExistsError):
+            save_source(file, {'create':True,'text':''})
+        self.assertEqual(file.read_bytes(), b'say(2)\r\n')
+        with self.assertRaises(ValueError):
+            project_file('../outside.zzj', self.data_dir)
 
     def test_engines_and_error(self):
         for engine in ('ast','vm'):

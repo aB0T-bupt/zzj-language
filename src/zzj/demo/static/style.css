@@ -2,3 +2,20 @@
 
 /* Warm paper, ink and vermilion accents. */
 header{background:#e8dfd0}.brand{font-family:Georgia,serif;font-style:italic}.brand span{font-family:Segoe UI,Microsoft YaHei,sans-serif;font-style:normal}.file.selected{box-shadow:inset 3px 0 var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:2px}input[type=range]{accent-color:var(--accent)}::selection{background:#e7c2aa;color:#302a24}#gutter{background:#f4edde}#output{background:#f8f3e9}#editor::selection{background:#e7c2aa}button:disabled{opacity:.48}nav{background:#f5f0e7}.primary:hover{background:#873421;border-color:#873421}.bar.python{background:#ad956c}
+
+#editor { flex:1; min-height:0; overflow:hidden; background:#fffaf1 }
+.cm-editor {height:100%;font-size:14px}
+.cm-scroller {font-family:Consolas,monospace!important}
+.cm-editor .cm-gutters {background:#f4edde;border-color:var(--line)}
+.cm-editor .breakpoints {color:var(--accent);cursor:pointer;min-width:1.2em;text-align:center}
+.cm-editor .breakpoints .cm-gutterElement {width:100%}
+.projector .cm-editor {font-size:18px}
+#tabs {display:flex;overflow-x:auto;flex-shrink:0;background:var(--panel)}
+.tab {display:flex;align-items:center;border-right:1px solid var(--line)}
+.tab.active {background:#fffaf1;box-shadow:inset 0 2px var(--accent)}
+.tab button {background:transparent;border:0;white-space:nowrap;font-size:12px}
+#files details {margin-left:8px}
+#files {margin-top:12px}
+#entry {max-width:23vw}
+body:not([data-view="debug"]) main {grid-template-columns: minmax(150px,17vw) minmax(0,1fr)}
+body:not([data-view="debug"]) .inspector,body:not([data-view="debug"]) .debug-tools {display:none}

@@ -39,3 +39,6 @@ app/tasks.json
 app/tasks.backup.*.json
 
 /demo-data/
+
+.zzj-data/
+/tools/editor/node_modules/

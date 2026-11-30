@@ -182,7 +182,10 @@ python benchmarks/compare_engines.py
 终端调试与 JSON 回放为首版范围，网页调试界面和字节码持久化格式尚未提供。
 
 
-## 图形验收台（2026-11-06）
+## ZZJ IDE
 
-运行 `python tools/demo_ui.py` 自动打开本地演示台，支持双引擎运行、输入输出、图形调试、回放、AST/字节码及测试与性能视图。
-图形验收台支持跨文件错误定位和演示任务重置。详见[使用指南](docs/图形验收台使用指南.md)。
+在仓库根目录运行 `python tools/demo_ui.py --project app` 打开任务管理器项目。也可把 `app` 换成自己的项目目录，省略 `--project` 则浏览整个仓库。编辑器随项目离线提供，启动只需要 Python。
+
+在左侧打开多个文件，通过顶部“运行入口”固定 `main.zzj`。Ctrl+S 保存当前标签，F5 使用 AST 调试，Ctrl+F5 直接运行；选择 VM 后 F5 直接运行。运行前会保存所有已修改标签，保存冲突会显示在控制台并取消启动。点击行号设置断点，暂停时可以单步、检查变量或回放。执行快照只读，点击源码标签可返回编辑。以 `--project app` 启动时，运行数据位于 `app/.zzj-data/`。
+
+维护编辑器时，在 `tools/editor` 下执行 `npm ci` 和 `npm run build` 即可重新生成本地资源。
